@@ -1,6 +1,58 @@
 # CHANGELOG
 
 
+## v10.1.0 (2026-12-02)
+
+### Bug Fixes
+
+- Decode quoted paths and remove a stale pr_changes.json outside a PR
+  ([`4960d0b`](https://github.com/avengineers/spl-core/commit/4960d0bd3c9661e4f989e403ed4a7f2651217cd9))
+
+Git quotes non-ASCII paths ("src/\303\274.c"), so consumers could not match them with real file
+  names. CollectPRChanges now decodes them into plain UTF-8 strings. core.quotePath=false is not
+  used, because the subprocess output is decoded with the locale encoding (cp1252 on Windows) and
+  garbles raw UTF-8.
+
+A build that is not a pull request now removes an existing pr_changes.json, so a shared CI workspace
+  does not keep an earlier pull request's file.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+- Run CollectPRChanges on every build
+  ([`ba144cb`](https://github.com/avengineers/spl-core/commit/ba144cbb540ce51a0bfb016655249f2839b6c72a))
+
+The executor skipped the step when only the target branch changed, so a PR build reused the
+  pr_changes.json of an earlier PR with another target.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Documentation
+
+- Record that CollectPRChanges always runs and reports renames
+  ([`04fa14f`](https://github.com/avengineers/spl-core/commit/04fa14f37367cfacfbc136649ed67d6e6193af40))
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+- **adr**: Accept ADR 0005, configure writes the selected variant for ubCode
+  ([`5c4551f`](https://github.com/avengineers/spl-core/commit/5c4551fa637fda888df7c4f71ea685ac9021a360))
+
+Alexandru approved the implementation in PR #383 on 2026-11-11, which the ADR named as the condition
+  for acceptance.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Features
+
+- Report renamed files in pr_changes.json
+  ([`abf0bbb`](https://github.com/avengineers/spl-core/commit/abf0bbb8dfb5555bf0b23dcab3ba1d57fe4f4a59))
+
+pr_changes.json gets renamed_files (new path -> old path), so a consumer can look up the baseline of
+  a moved file under its old path. The diff now uses --name-status -M; changed_files keeps its
+  content. Lines without a tab, such as git warnings merged into the output, are skipped.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
 ## v10.0.1 (2026-11-24)
 
 ### Bug Fixes
