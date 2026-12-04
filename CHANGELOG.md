@@ -1,6 +1,20 @@
 # CHANGELOG
 
 
+## v10.1.1 (2026-12-04)
+
+### Bug Fixes
+
+- **deps**: Require hammocking 1.0.4 for posix header paths in mockups
+  ([`efe3a65`](https://github.com/avengineers/spl-core/commit/efe3a654a14c6e685fe256716eecdfde1afb215b))
+
+hammocking 1.0.4 writes every #include in the generated mockups with forward slashes. Before, on
+  Windows, libclang joined the include folder and the header name with a backslash (SPLE-1391,
+  avengineers/hammocking#99).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
 ## v10.1.0 (2026-12-02)
 
 ### Bug Fixes
