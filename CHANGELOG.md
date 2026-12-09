@@ -1,6 +1,25 @@
 # CHANGELOG
 
 
+## v10.1.2 (2026-12-09)
+
+### Documentation
+
+- Record that the theme layout CSS is validated against pydata-sphinx-theme 0.24
+  ([`3bfa498`](https://github.com/avengineers/spl-core/commit/3bfa498e03c11072749d181d48ceff8b8eebe104))
+
+The bound goes from <0.20 to <0.25 in this PR. The layout rules still match: the theme keeps the
+  .bd-page-width, .bd-article-container and
+
+.bd-sidebar-primary classes and the --pst-* properties, and spl_custom.css still loads after the
+  theme CSS.
+
+Checked against SPLed in its devcontainer (gate_release selftests) with theme 0.19 and 0.24: tests
+  and warnings are the same, the text of all 282 report pages is the same, and the desktop layout
+  measures the same. On narrow screens the navigation drawer is now 75% of the screen wide instead
+  of 20rem.
+
+
 ## v10.1.1 (2026-12-04)
 
 ### Bug Fixes
