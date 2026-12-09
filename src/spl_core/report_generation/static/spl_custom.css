@@ -4,11 +4,11 @@
  * persistent left (navigation) and right (table of contents) sidebars.
  * Without them the theme defaults to a narrow centered article container.
  *
- * THEME COUPLING (validated against pydata-sphinx-theme 0.18):
+ * THEME COUPLING (validated against pydata-sphinx-theme 0.24):
  * PyData offers no supported full-width option, so the layout rules below target
  * theme-INTERNAL classes (.bd-page-width, .bd-article-container, .bd-sidebar-primary)
  * which may change between minor theme releases. The pyproject.toml dependency is
- * therefore hard-pinned <0.19; re-validate this file before raising that bound.
+ * therefore hard-pinned <0.25; re-validate this file before raising that bound.
  * The CSS custom properties (--pst-*) at the bottom ARE part of the public theme
  * contract and are the preferred, stable mechanism — prefer them where available.
  */
