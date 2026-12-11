@@ -34,10 +34,28 @@
 doc/software_architecture/index
 doc/software_requirements/index
 doc/components/index
+doc/integrations/index
 doc/common/index
-{% if build_config.target == 'reports' %}
-{{ build_config.reports_output_dir }}/coverage
-{% endif %}
 ```
+
+{% if build_config.target == 'reports' %}
+```{toctree}
+:maxdepth: 1
+:caption: Test Results
+
+{{ build_config.reports_output_dir }}/components_test_results
+{{ build_config.reports_output_dir }}/integrations_test_results
+{{ build_config.reports_output_dir }}/test_results
+```
+
+```{toctree}
+:maxdepth: 1
+:caption: Code Coverage
+
+{{ build_config.reports_output_dir }}/components_coverage
+{{ build_config.reports_output_dir }}/integrations_coverage
+{{ build_config.reports_output_dir }}/overall_coverage
+```
+{% endif %}
 
 {% endif %}

@@ -10,6 +10,60 @@ macro(_spl_get_absolute_path out in)
     endif()
 endmacro()
 
+# The key of a component's record is its normalized path, so a variant and an integration find the component by its path:
+# src/a/, ./src/a and src/a are one component. Not its name: src/a_b and src/a/b have the same name and are two components.
+# A target executable is joined with //, which a normalized path does not hold: <exe>//src/a is not the folder <exe>/src/a.
+macro(_spl_get_component_key out component_path)
+    cmake_path(SET _key_path NORMALIZE "${component_path}")
+    string(REGEX REPLACE "/$" "" ${out} "${_key_path}")
+
+    if(GLOBAL__SPL_ADD_COMPONENT__TARGET_EXECUTABLE)
+        set(${out} ${GLOBAL__SPL_ADD_COMPONENT__TARGET_EXECUTABLE}//${${out}})
+    endif()
+endmacro()
+
+# Defines a component on its first use only, so a variant and its integrations can name it in any order.
+# Sets component_key and GLOBAL__SPL_CREATE_COMPONENT__NEW_COMPONENT_NAME.
+# IN_INTEGRATION - (optional) the caller is an integration's folder, see spl_add_integration.
+macro(_spl_define_component_once component_path)
+    cmake_parse_arguments(DEFINE_COMPONENT "IN_INTEGRATION" "" "" ${ARGN})
+    _spl_get_component_key(component_key ${component_path})
+    cmake_path(SET _component_path NORMALIZE "${component_path}")
+    string(REGEX REPLACE "/$" "" _component_path "${_component_path}")
+    get_property(_component_defined GLOBAL PROPERTY SPL_COMPONENT_${component_key}_NAME SET)
+
+    if(_component_defined)
+        get_property(GLOBAL__SPL_CREATE_COMPONENT__NEW_COMPONENT_NAME GLOBAL PROPERTY SPL_COMPONENT_${component_key}_NAME)
+    else()
+        set(_component_binary_dir ${CMAKE_BINARY_DIR}/${_component_path})
+
+        if(GLOBAL__SPL_ADD_COMPONENT__TARGET_EXECUTABLE)
+            set(_component_binary_dir ${CMAKE_BINARY_DIR}/${GLOBAL__SPL_ADD_COMPONENT__TARGET_EXECUTABLE}/${_component_path})
+        elseif(_component_path MATCHES "^\\.\\.(/|$)")
+            # Its binary folder would be outside the kit's build folder. CMake refused this call before the binary folder was explicit.
+            message(FATAL_ERROR "${component_path} is outside the project folder: a component must be inside it.")
+        endif()
+
+        # add_subdirectory copies the caller's variables into the component's folder.
+        # From an integration's folder, the component gets the variant's lists instead of the integration's own.
+        if(DEFINE_COMPONENT_IN_INTEGRATION)
+            foreach(_list IN LISTS _SPL_VARIANT_LISTS)
+                set(_integration_${_list} ${${_list}})
+                set(${_list} ${_SPL_VARIANT_${_list}})
+            endforeach()
+        endif()
+
+        # The binary dir is explicit: from an integration's folder the component's folder is not a subdirectory.
+        add_subdirectory(${CMAKE_SOURCE_DIR}/${_component_path} ${_component_binary_dir})
+
+        if(DEFINE_COMPONENT_IN_INTEGRATION)
+            foreach(_list IN LISTS _SPL_VARIANT_LISTS)
+                set(${_list} ${_integration_${_list}})
+            endforeach()
+        endif()
+    endif()
+endmacro()
+
 # SPL_ADD_COMPONENT
 #
 # Arguments:
@@ -35,11 +89,11 @@ macro(spl_add_component component_path)
 
     if("${target_executable}" STREQUAL "")
         set(target_executable ${LINK_TARGET_NAME})
-        add_subdirectory(${CMAKE_SOURCE_DIR}/${component_path})
     else()
         set(GLOBAL__SPL_ADD_COMPONENT__TARGET_EXECUTABLE "${target_executable}")
-        add_subdirectory(${CMAKE_SOURCE_DIR}/${component_path} "${CMAKE_BINARY_DIR}/${target_executable}/${component_path}")
     endif()
+
+    _spl_define_component_once(${component_path})
 
     # Add the newly created component to the linked libraries
     if(TARGET ${GLOBAL__SPL_CREATE_COMPONENT__NEW_COMPONENT_NAME})
@@ -97,6 +151,132 @@ endmacro()
 # Header files added with spl_add_source are documented, not compiled.
 set(_SPL_HEADER_FILE_REGEX "\\.(h|hh|hpp|hxx)$")
 
+# SPL_ADD_INTEGRATION
+#
+# Arguments:
+#
+# integration_path - the path to the integration's directory, relative to the project root
+#
+# Only the test build kit builds integrations. In the prod build kit this macro adds nothing.
+#
+macro(spl_add_integration integration_path)
+    if(BUILD_KIT STREQUAL test)
+        # An integration and the components it defines belong to no target executable
+        unset(GLOBAL__SPL_ADD_COMPONENT__TARGET_EXECUTABLE)
+
+        # A component first defined in the integration's folder sees these lists as parts.cmake has them here
+        set(_SPL_VARIANT_LISTS SOURCES TEST_SOURCES MOCKUP_SOURCES INCLUDES PROVIDED_INTERFACES REQUIRED_INTERFACES)
+
+        foreach(_list IN LISTS _SPL_VARIANT_LISTS)
+            set(_SPL_VARIANT_${_list} ${${_list}})
+        endforeach()
+
+        add_subdirectory(${CMAKE_SOURCE_DIR}/${integration_path})
+    endif()
+endmacro()
+
+macro(_spl_require_component_record component_path)
+    get_property(_record_exists GLOBAL PROPERTY SPL_COMPONENT_${component_key}_NAME SET)
+
+    if(NOT _record_exists)
+        message(FATAL_ERROR "${component_path} is not a component: there is no spl_create_component in it.")
+    endif()
+endmacro()
+
+# Used in an integration's CMakeLists.txt: a component under test, whose sources the integration compiles again.
+macro(spl_add_source_component component_path)
+    _spl_define_component_once(${component_path} IN_INTEGRATION)
+    _spl_require_component_record(${component_path})
+    list(APPEND SOURCE_COMPONENTS ${component_key})
+endmacro()
+
+# Used in an integration's CMakeLists.txt: a component the integration links so that its symbols are not mocked.
+macro(spl_add_mockup_component component_path)
+    _spl_define_component_once(${component_path} IN_INTEGRATION)
+    _spl_require_component_record(${component_path})
+    list(APPEND MOCKUP_COMPONENTS ${component_key})
+endmacro()
+
+# SPL_CREATE_INTEGRATION
+#
+# Arguments:
+#
+# LONG_NAME - (optional) a longer name of the integration to be used in reports.
+#
+# Used at the end of an integration's CMakeLists.txt. The integration is built like a component from the sources
+# of its source components and its own sources. The sources of its mockup components join its own mockup sources.
+#
+macro(spl_create_integration)
+    cmake_parse_arguments(CREATE_INTEGRATION "" "LONG_NAME" "" ${ARGN})
+
+    if(NOT TEST_SOURCES)
+        file(RELATIVE_PATH _integration_path ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR})
+        message(FATAL_ERROR "The integration ${_integration_path} needs at least one test source (spl_add_test_source).")
+    endif()
+
+    foreach(_component_key IN LISTS SOURCE_COMPONENTS)
+        get_property(_component_sources GLOBAL PROPERTY SPL_COMPONENT_${_component_key}_SOURCES)
+        list(APPEND SOURCES ${_component_sources})
+    endforeach()
+
+    foreach(_component_key IN LISTS MOCKUP_COMPONENTS)
+        get_property(_component_sources GLOBAL PROPERTY SPL_COMPONENT_${_component_key}_SOURCES)
+        list(APPEND MOCKUP_SOURCES ${_component_sources})
+    endforeach()
+
+    # Read by spl_create_component and _spl_add_test_suite
+    set(_SPL_INTEGRATION TRUE)
+    spl_create_component(LONG_NAME "${CREATE_INTEGRATION_LONG_NAME}" NO_FOREIGN_SOURCE_DOCS)
+    unset(_SPL_INTEGRATION)
+
+    # The interfaces are read from the component targets, not linked: an OBJECT library would bring its objects into the test.
+    foreach(_component_key IN LISTS SOURCE_COMPONENTS MOCKUP_COMPONENTS)
+        get_property(_component_target GLOBAL PROPERTY SPL_COMPONENT_${_component_key}_NAME)
+        target_include_directories(${component_name} PUBLIC "$<TARGET_PROPERTY:${_component_target},INTERFACE_INCLUDE_DIRECTORIES>")
+        target_compile_definitions(${component_name} PUBLIC "$<TARGET_PROPERTY:${_component_target},INTERFACE_COMPILE_DEFINITIONS>")
+    endforeach()
+
+    # Per-file options are source file properties of the component's folder, which the integration's target does not see.
+    foreach(_component_key IN LISTS SOURCE_COMPONENTS)
+        get_property(_component_target GLOBAL PROPERTY SPL_COMPONENT_${_component_key}_NAME)
+        get_property(_component_sources GLOBAL PROPERTY SPL_COMPONENT_${_component_key}_SOURCES)
+
+        foreach(_source IN LISTS _component_sources)
+            get_source_file_property(_file_options ${_source} TARGET_DIRECTORY ${_component_target} COMPILE_OPTIONS)
+
+            if(_file_options)
+                set_source_files_properties(${_source} TARGET_DIRECTORY ${component_name} PROPERTIES COMPILE_OPTIONS "${_file_options}")
+            endif()
+        endforeach()
+    endforeach()
+
+    # The sources of mockup components are compiled again into the mockup library, so the per-file options go there too.
+    foreach(_component_key IN LISTS MOCKUP_COMPONENTS)
+        get_property(_component_target GLOBAL PROPERTY SPL_COMPONENT_${_component_key}_NAME)
+        get_property(_component_sources GLOBAL PROPERTY SPL_COMPONENT_${_component_key}_SOURCES)
+
+        foreach(_source IN LISTS _component_sources)
+            get_source_file_property(_file_options ${_source} TARGET_DIRECTORY ${_component_target} COMPILE_OPTIONS)
+
+            if(_file_options)
+                set_source_files_properties(${_source} TARGET_DIRECTORY ${component_name}_mockup PROPERTIES COMPILE_OPTIONS "${_file_options}")
+            endif()
+        endforeach()
+    endforeach()
+
+    # Components first defined in this integration published their lists into this scope, so all of them go up to the root.
+    foreach(_list IN ITEMS COMPONENTS_INFO INTEGRATIONS_INFO COMPONENT_NAMES PROD_SOURCES build_info
+        COMPONENTS_SPHINX_INCLUDE_PATTERNS COMPONENTS_SOURCE_DOCS_INCLUDE_PATTERNS target_include_directories__INCLUDES
+        GLOBAL_COMPONENTS_JUNIT_XML_LIST GLOBAL_COMPONENTS_COVERAGE_JSON_LIST GLOBAL_INTEGRATIONS_JUNIT_XML_LIST GLOBAL_INTEGRATIONS_COVERAGE_JSON_LIST)
+        set(${_list} "${${_list}}" PARENT_SCOPE)
+    endforeach()
+
+    # The flag is only ever set in the parent scope, so this scope may lack it while the root has it: never pass up an unset flag.
+    if(_SPL_COVERAGE_CREATE_OVERALL_REPORT_IS_NECESSARY)
+        _spl_set_coverage_create_overall_report_is_necessary()
+    endif()
+endmacro()
+
 macro(spl_add_source fileName)
     message(DEBUG "spl_add_source: fileName=${fileName}")
     cmake_parse_arguments(ADD_SOURCE_ARGS "" "" "COMPILE_OPTIONS" ${ARGN})
@@ -132,6 +312,11 @@ endmacro()
 macro(spl_add_test_source fileName)
     _spl_get_absolute_path(to_be_appended ${fileName})
     list(APPEND TEST_SOURCES ${to_be_appended})
+endmacro()
+
+macro(spl_add_mockup_source fileName)
+    _spl_get_absolute_path(to_be_appended ${fileName})
+    list(APPEND MOCKUP_SOURCES ${to_be_appended})
 endmacro()
 
 macro(spl_add_provided_interface directory)
@@ -222,19 +407,32 @@ macro(spl_create_component)
     # Make the component name public
     set(GLOBAL__SPL_CREATE_COMPONENT__NEW_COMPONENT_NAME ${component_name} PARENT_SCOPE)
 
-    message(DEBUG "spl_create_component: component_name=${component_name}")
-
-    # Collect all productive sources for later usage (e.g., in an extension)
-    list(APPEND PROD_SOURCES ${SOURCES})
-    set(PROD_SOURCES ${PROD_SOURCES} PARENT_SCOPE)
-    message(DEBUG "Productive sources: ${PROD_SOURCES}")
-
     set(_component_compiled_sources ${SOURCES})
     list(FILTER _component_compiled_sources EXCLUDE REGEX "${_SPL_HEADER_FILE_REGEX}")
 
-    # Collect all component names for later usage (e.g., in an extension)
-    list(APPEND COMPONENT_NAMES ${component_name})
-    set(COMPONENT_NAMES ${COMPONENT_NAMES} PARENT_SCOPE)
+    # Record what an integration needs: the compiled sources only. Include folders and compile definitions are read from the target.
+    # The key is the folder that add_subdirectory entered, also when this call is in an included file of a subfolder.
+    # A component in the project root folder has no path to be named by. An integration is not a component.
+    file(RELATIVE_PATH _record_path ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR})
+
+    if(NOT "${_record_path}" STREQUAL "" AND NOT _SPL_INTEGRATION)
+        _spl_get_component_key(_component_key ${_record_path})
+        set_property(GLOBAL PROPERTY SPL_COMPONENT_${_component_key}_NAME ${component_name})
+        set_property(GLOBAL PROPERTY SPL_COMPONENT_${_component_key}_SOURCES ${_component_compiled_sources})
+    endif()
+
+    message(DEBUG "spl_create_component: component_name=${component_name}")
+
+    if(NOT _SPL_INTEGRATION)
+        # Collect all productive sources for later usage (e.g., in an extension)
+        list(APPEND PROD_SOURCES ${SOURCES})
+        set(PROD_SOURCES ${PROD_SOURCES} PARENT_SCOPE)
+        message(DEBUG "Productive sources: ${PROD_SOURCES}")
+
+        # Collect all component names for later usage (e.g., in an extension)
+        list(APPEND COMPONENT_NAMES ${component_name})
+        set(COMPONENT_NAMES ${COMPONENT_NAMES} PARENT_SCOPE)
+    endif()
 
     # collect sources for each component in JSON format
     if(SOURCES)
@@ -264,8 +462,10 @@ macro(spl_create_component)
         }")
 
     # Append the component information to the global build_info list
-    list(APPEND build_info ${_build_info})
-    set(build_info ${build_info} PARENT_SCOPE)
+    if(NOT _SPL_INTEGRATION)
+        list(APPEND build_info ${_build_info})
+        set(build_info ${build_info} PARENT_SCOPE)
+    endif()
 
     # Collect all component information for sphinx documentation
     # - We need to keep track of all components and their information to be able to generate the variant reports.
@@ -306,7 +506,7 @@ macro(spl_create_component)
     elseif(BUILD_KIT STREQUAL test)
         # Create component unittests target
         if(TEST_SOURCES)
-            _spl_add_test_suite(${component_name} "${_component_compiled_sources}" "${TEST_SOURCES}")
+            _spl_add_test_suite(${component_name} "${_component_compiled_sources}" "${TEST_SOURCES}" "${MOCKUP_SOURCES}")
         endif()
 
         set(_component_dir ${CMAKE_CURRENT_LIST_DIR})
@@ -402,8 +602,8 @@ macro(spl_create_component)
                 # create the test specification rst file
                 set(_unit_test_spec_rst ${_component_reports_out_dir}/unit_test_spec.rst)
                 file(WRITE ${_unit_test_spec_rst} "
-Unit Test Specification
-=======================
+Test Specification
+==================
 
 .. needtable::
    :filter: type == 'test' and '${component_path}/' in docname
@@ -415,10 +615,10 @@ Unit Test Specification
                 # create the test results rst file
                 set(_unit_test_results_rst ${_component_reports_out_dir}/unit_test_results.rst)
                 file(WRITE ${_unit_test_results_rst} "
-Unit Test Results
-=================
+Test Results
+============
 
-.. test-report:: Unit Test Results
+.. test-report:: Test Results
     :id: TEST_RESULT_${component_name}
     :file: ${_component_test_junit_xml}
 
@@ -508,9 +708,11 @@ Code Coverage
         spl_add_include(${interfaceDir})
     endforeach()
 
-    list(APPEND target_include_directories__INCLUDES ${INCLUDES})
-    list(REMOVE_DUPLICATES target_include_directories__INCLUDES)
-    set(target_include_directories__INCLUDES ${target_include_directories__INCLUDES} PARENT_SCOPE)
+    if(NOT _SPL_INTEGRATION)
+        list(APPEND target_include_directories__INCLUDES ${INCLUDES})
+        list(REMOVE_DUPLICATES target_include_directories__INCLUDES)
+        set(target_include_directories__INCLUDES ${target_include_directories__INCLUDES} PARENT_SCOPE)
+    endif()
 
     # Define the target public interfaces to be used instead of the global include directories.
     if(TARGET ${component_name})
@@ -532,8 +734,12 @@ Code Coverage
     endif()
 
     # Collect all component info for later usage (e.g., in an extension)
-    list(APPEND COMPONENTS_INFO ${_component_info})
-    set(COMPONENTS_INFO ${COMPONENTS_INFO} PARENT_SCOPE)
+    if(_SPL_INTEGRATION)
+        list(APPEND INTEGRATIONS_INFO ${_component_info})
+    else()
+        list(APPEND COMPONENTS_INFO ${_component_info})
+        set(COMPONENTS_INFO ${COMPONENTS_INFO} PARENT_SCOPE)
+    endif()
 endmacro()
 
 macro(_spl_create_docs_target)
@@ -544,6 +750,12 @@ macro(_spl_create_docs_target)
     # create the config.json file. This is exported as SPHINX_BUILD_CONFIGURATION_FILE env variable
     list(JOIN COMPONENTS_INFO "," _components_info_json)
     set(_components_info_json "[${_components_info_json}]")
+    # Only a variant with integrations gets the key, so a variant without them keeps its config.json
+    set(_integrations_info_key "")
+    if(INTEGRATIONS_INFO)
+        list(JOIN INTEGRATIONS_INFO "," _integrations_info_json)
+        set(_integrations_info_key ",\n    \"integrations_info\": [${_integrations_info_json}]")
+    endif()
     # The SPL's own documents (SPL_PROJECT_DOCS_INCLUDE_PATTERNS) come first
     set(_docs_include_patterns ${SPL_PROJECT_DOCS_INCLUDE_PATTERNS} ${COMPONENTS_SPHINX_INCLUDE_PATTERNS})
     list(JOIN _docs_include_patterns "\",\"" _components_sphinx_include_patterns_json)
@@ -551,15 +763,15 @@ macro(_spl_create_docs_target)
     file(WRITE ${_docs_config_json} "{
     \"target\": \"docs\",
     \"include_patterns\": ${_components_sphinx_include_patterns_json},
-    \"components_info\": ${_components_info_json}
+    \"components_info\": ${_components_info_json}${_integrations_info_key}
 }")
 
     # add the generated files as dependency to cmake configure step
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_docs_config_json})
     _spl_write_variant_data(${_docs_out_dir}/variant_data.json docs)
 
-    # The component runs get their files here, once every component is known
-    foreach(_variant_data_component_info ${COMPONENTS_INFO})
+    # The component and integration runs get their files here, once every component is known
+    foreach(_variant_data_component_info ${COMPONENTS_INFO} ${INTEGRATIONS_INFO})
         string(JSON _variant_data_docs_output_dir GET ${_variant_data_component_info} docs_output_dir)
         if(_variant_data_docs_output_dir)
             _spl_write_variant_data(${PROJECT_SOURCE_DIR}/${_variant_data_docs_output_dir}/variant_data.json docs)
@@ -788,6 +1000,12 @@ macro(_spl_create_reports_target)
     set(_reports_config_json ${_reports_output_dir}/config.json)
     list(JOIN COMPONENTS_INFO "," _components_info_json)
     set(_components_info_json "[${_components_info_json}]")
+    # Only a variant with integrations gets the key, so a variant without them keeps its config.json
+    set(_integrations_info_key "")
+    if(INTEGRATIONS_INFO)
+        list(JOIN INTEGRATIONS_INFO "," _integrations_info_json)
+        set(_integrations_info_key ",\n    \"integrations_info\": [${_integrations_info_json}]")
+    endif()
 
     # Add the variant specific rst files (e.g, coverage.rst) and the component source
     # docs (report content only) to the include patterns. The SPL's own documents
@@ -801,10 +1019,10 @@ macro(_spl_create_reports_target)
     \"target\": \"reports\",
     \"include_patterns\": ${_components_sphinx_include_patterns_json},
     \"reports_output_dir\": \"${_rel_reports_output_dir}\",
-    \"components_info\": ${_components_info_json}
+    \"components_info\": ${_components_info_json}${_integrations_info_key}
 }")
 
-    # Generate one wrapper page per component with documentation. The PyData Sphinx
+    # Generate one wrapper page per component and integration with documentation. The PyData Sphinx
     # Theme only renders actual documents (toctree targets) as sidebar nodes, not
     # Markdown headings. A wrapper document (title + toctree) therefore makes each
     # component appear as its own collapsible node in the variant report sidebar.
@@ -818,7 +1036,7 @@ macro(_spl_create_reports_target)
         file(REMOVE ${_stale_wrapper_pages})
     endif()
 
-    foreach(component_info ${COMPONENTS_INFO})
+    foreach(component_info ${COMPONENTS_INFO} ${INTEGRATIONS_INFO})
         string(JSON _wrapper_has_docs GET ${component_info} has_docs)
         if(NOT _wrapper_has_docs)
             continue()
@@ -832,19 +1050,80 @@ macro(_spl_create_reports_target)
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_wrapper_file})
     endforeach()
 
-    # create the variant code coverage rst file
+    # Every variant has the pages of the views all components, all integrations and overall, and the coverage page of earlier versions.
+    # They are orphans, so an SPL whose templates do not link them gets no "not included in any toctree" warning.
     set(_coverage_rst ${_reports_output_dir}/coverage.rst)
-    file(WRITE ${_coverage_rst} "
+    file(WRITE ${_coverage_rst} ":orphan:
+
 Code Coverage
 =============
 
 `Report <coverage/index.html>`_
 
 ")
+    set(_overall_coverage_rst ${_reports_output_dir}/overall_coverage.rst)
+    file(WRITE ${_overall_coverage_rst} ":orphan:
 
-    # For every component we need to create specific coverage targets to make sure
+Overall
+=======
+
+`Report <coverage/index.html>`_
+
+")
+    set(_overall_test_results_rst ${_reports_output_dir}/test_results.rst)
+    file(WRITE ${_overall_test_results_rst} ":orphan:
+
+Overall
+=======
+
+.. test-results:: ${CMAKE_CURRENT_BINARY_DIR}/variant-junit.xml
+
+")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_overall_test_results_rst} ${_overall_coverage_rst})
+
+    _spl_get_views()
+    foreach(_view_title IN ITEMS Components Integrations)
+        string(TOLOWER ${_view_title} _view)
+        set(_view_test_results_rst ${_reports_output_dir}/${_view}_test_results.rst)
+        set(_view_coverage_rst ${_reports_output_dir}/${_view}_coverage.rst)
+
+        # test-results, not test-report: a test spec links every test case need named like it, so a need per merged
+        # case would list each result twice (the same holds for the overall page above). A view without tests keeps its pages, so that links to them stay valid.
+        if(_spl_${_view}_junit_xml_list)
+            set(_view_test_results ".. test-results:: ${CMAKE_CURRENT_BINARY_DIR}/${_view}-junit.xml")
+            set(_view_coverage "`Report <${_view}_coverage/index.html>`_")
+        else()
+            string(REGEX REPLACE "s$" "" _view_singular ${_view})
+            set(_view_test_results "This variant has no ${_view_singular} tests.")
+            set(_view_coverage "${_view_test_results}")
+        endif()
+
+        # The same title for both pages: they read well under the headings "Test Results" and "Code Coverage"
+        set(_title "All ${_view_title}")
+        string(REGEX REPLACE "." "=" _title_underline "${_title}")
+        file(WRITE ${_view_test_results_rst} ":orphan:
+
+${_title}
+${_title_underline}
+
+${_view_test_results}
+
+")
+
+        file(WRITE ${_view_coverage_rst} ":orphan:
+
+${_title}
+${_title_underline}
+
+${_view_coverage}
+
+")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_view_test_results_rst} ${_view_coverage_rst})
+    endforeach()
+
+    # For every component and integration we need to create specific coverage targets to make sure
     # the output files are generated in the overall variant sphinx output directory.
-    foreach(component_info ${COMPONENTS_INFO})
+    foreach(component_info ${COMPONENTS_INFO} ${INTEGRATIONS_INFO})
         string(JSON component_name GET ${component_info} name)
         string(JSON component_path GET ${component_info} path)
         string(JSON component_reports_output_dir GET ${component_info} reports_output_dir)
@@ -864,27 +1143,35 @@ Code Coverage
         endif()
     endforeach()
 
-    set(_cov_out_variant_html reports/html/${_rel_reports_output_dir}/coverage/index.html)
-    _spl_coverage_tracefile_args(_tracefile_args)
-    add_custom_command(
-        OUTPUT ${_cov_out_variant_html}
-        COMMAND ${GCOVR_EXE} --root ${CMAKE_SOURCE_DIR} ${_tracefile_args} --html-nested --html-theme boost.blue --output ${_cov_out_variant_html}
-        DEPENDS ${GLOBAL_COMPONENTS_COVERAGE_JSON_LIST}
-        COMMENT "Generating overall code coverage report ${_cov_out_variant_html} ..."
-    )
+    # The coverage report of each view. The overall one keeps its folder.
+    foreach(_view IN LISTS _spl_views)
+        set(_cov_out_view_html reports/html/${_rel_reports_output_dir}/${_view}_coverage/index.html)
+        set(_cov_report_name ${_view})
+        if(_view STREQUAL variant)
+            set(_cov_out_view_html reports/html/${_rel_reports_output_dir}/coverage/index.html)
+            set(_cov_report_name overall)
+        endif()
+        _spl_coverage_tracefile_args(_tracefile_args ${_spl_${_view}_coverage_json_list})
+        add_custom_command(
+            OUTPUT ${_cov_out_view_html}
+            COMMAND ${GCOVR_EXE} --root ${CMAKE_SOURCE_DIR} ${_tracefile_args} --html-nested --html-theme boost.blue --output ${_cov_out_view_html}
+            DEPENDS ${_spl_${_view}_coverage_json_list}
+            COMMENT "Generating ${_cov_report_name} code coverage report ${_cov_out_view_html} ..."
+        )
+        list(APPEND _components_coverage_html ${_cov_out_view_html})
+
+        # These files are generated by custom commands in _spl_coverage_create_overall_report()
+        list(APPEND _merged_files ${_view}-junit.xml ${_view}-coverage.json)
+    endforeach()
 
     add_custom_target(
         _components_variant_coverage_html_target
-        DEPENDS ${_components_coverage_html} ${_cov_out_variant_html}
+        DEPENDS ${_components_coverage_html}
     )
 
     # add the generated files as dependency to cmake configure step
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_reports_config_json})
     _spl_write_variant_data(${_reports_output_dir}/variant_data.json reports)
-
-    # These files are generated by custom commands in _spl_coverage_create_overall_report()
-    set(COV_OUT_VARIANT_JSON variant-coverage.json)
-    set(JUNIT_OUT_VARIANT_XML variant-junit.xml)
 
     # The command passes -E to sphinx-build to make sure all files are regenerated.
     _spl_sphinx_build_command(_spl_sphinx_build SHAPE reports CONFIG ${_reports_config_json} OUTPUT_DIR ${_reports_html_output_dir} VARIANT_DATA ${_reports_output_dir}/variant_data.json)
@@ -894,8 +1181,13 @@ Code Coverage
         COMMAND ${CMAKE_COMMAND} -E make_directory ${_reports_output_dir}
         COMMAND ${_spl_sphinx_build}
         BYPRODUCTS ${_reports_html_output_dir}/index.html
-        DEPENDS ${JUNIT_OUT_VARIANT_XML} ${COV_OUT_VARIANT_JSON} _components_variant_coverage_html_target source_docs
+        DEPENDS ${_merged_files} _components_variant_coverage_html_target source_docs
     )
+
+    # reports writes every file of the other test targets. Only a variant with tests has the overall report.
+    if(TARGET coverage_overall_report)
+        add_dependencies(reports coverage_overall_report)
+    endif()
 endmacro()
 
 macro(_spl_set_coverage_create_overall_report_is_necessary)
@@ -904,44 +1196,75 @@ endmacro(_spl_set_coverage_create_overall_report_is_necessary)
 
 set(COV_OUT_JSON coverage.json)
 
-# Turn the coverage.json files of the components in the current build into gcovr arguments:
+# Turn coverage.json files of the current build into gcovr arguments:
 # --add-tracefile;<file>;--add-tracefile;<file>... A glob over the build folder would also
 # read files that an earlier build left behind. Call it only when the component list is
 # complete, that is at the end of the configure phase.
 function(_spl_coverage_tracefile_args out_var)
     set(_args "")
-    foreach(_json IN LISTS GLOBAL_COMPONENTS_COVERAGE_JSON_LIST)
+    foreach(_json IN LISTS ARGN)
         list(APPEND _args --add-tracefile "${_json}")
     endforeach()
     set(${out_var} "${_args}" PARENT_SCOPE)
 endfunction()
 
+# The views of the merged test results and coverage, in _spl_views, and the files each view merges, in
+# _spl_<view>_junit_xml_list and _spl_<view>_coverage_json_list. The overall view `variant` merges every test suite,
+# `components` every test suite but the integrations', and `integrations` the integrations'.
+# A view without tests has nothing to merge and is not listed; the overall view is always listed.
+macro(_spl_get_views)
+    set(_spl_views variant)
+    set(_spl_variant_junit_xml_list ${GLOBAL_COMPONENTS_JUNIT_XML_LIST})
+    set(_spl_variant_coverage_json_list ${GLOBAL_COMPONENTS_COVERAGE_JSON_LIST})
+    set(_spl_components_junit_xml_list ${GLOBAL_COMPONENTS_JUNIT_XML_LIST})
+    set(_spl_components_coverage_json_list ${GLOBAL_COMPONENTS_COVERAGE_JSON_LIST})
+    set(_spl_integrations_junit_xml_list ${GLOBAL_INTEGRATIONS_JUNIT_XML_LIST})
+    set(_spl_integrations_coverage_json_list ${GLOBAL_INTEGRATIONS_COVERAGE_JSON_LIST})
+
+    if(INTEGRATIONS_INFO)
+        list(REMOVE_ITEM _spl_components_junit_xml_list ${GLOBAL_INTEGRATIONS_JUNIT_XML_LIST})
+        list(REMOVE_ITEM _spl_components_coverage_json_list ${GLOBAL_INTEGRATIONS_COVERAGE_JSON_LIST})
+    endif()
+    foreach(_spl_view IN ITEMS components integrations)
+        if(_spl_${_spl_view}_junit_xml_list)
+            list(APPEND _spl_views ${_spl_view})
+        endif()
+    endforeach()
+endmacro()
+
 function(_spl_coverage_create_overall_report)
     if(_SPL_COVERAGE_CREATE_OVERALL_REPORT_IS_NECESSARY)
         set(COV_OUT_VARIANT_HTML reports/coverage/index.html)
-        set(COV_OUT_VARIANT_JSON variant-coverage.json)
-        set(JUNIT_OUT_VARIANT_XML variant-junit.xml)
 
         # Sanitize variant name for use in test suite names (replace / with _)
         _spl_slash_to_underscore(VARIANT_SANITIZED ${VARIANT})
 
-        _spl_coverage_tracefile_args(_tracefile_args)
+        _spl_coverage_tracefile_args(_tracefile_args ${GLOBAL_COMPONENTS_COVERAGE_JSON_LIST})
 
-        # Generate variant-level merged coverage JSON
-        add_custom_command(
-            OUTPUT ${COV_OUT_VARIANT_JSON}
-            COMMAND ${GCOVR_EXE} --root ${CMAKE_SOURCE_DIR} ${_tracefile_args} --json-summary-pretty --output ${COV_OUT_VARIANT_JSON}
-            DEPENDS ${GLOBAL_COMPONENTS_COVERAGE_JSON_LIST}
-            COMMENT "Generating variant-level merged coverage JSON ${COV_OUT_VARIANT_JSON} ..."
-        )
+        # One merged coverage JSON and JUnit XML per view: variant-coverage.json and variant-junit.xml for the overall view
+        _spl_get_views()
+        foreach(_view IN LISTS _spl_views)
+            _spl_coverage_tracefile_args(_view_tracefile_args ${_spl_${_view}_coverage_json_list})
 
-        # Generate variant-level merged JUnit XML
-        add_custom_command(
-            OUTPUT ${JUNIT_OUT_VARIANT_XML}
-            COMMAND junit_merger --output ${JUNIT_OUT_VARIANT_XML} --variant ${VARIANT_SANITIZED} --inputs ${GLOBAL_COMPONENTS_JUNIT_XML_LIST}
-            DEPENDS ${GLOBAL_COMPONENTS_JUNIT_XML_LIST}
-            COMMENT "Generating variant-level merged JUnit XML ${JUNIT_OUT_VARIANT_XML} ..."
-        )
+            # Keep the text of the overall view as before integrations: variant-level
+            set(_view_comment_name "${_view}-level")
+
+            # Generate the merged coverage JSON of the view
+            add_custom_command(
+                OUTPUT ${_view}-coverage.json
+                COMMAND ${GCOVR_EXE} --root ${CMAKE_SOURCE_DIR} ${_view_tracefile_args} --json-summary-pretty --output ${_view}-coverage.json
+                DEPENDS ${_spl_${_view}_coverage_json_list}
+                COMMENT "Generating ${_view_comment_name} merged coverage JSON ${_view}-coverage.json ..."
+            )
+
+            # Generate the merged JUnit XML of the view
+            add_custom_command(
+                OUTPUT ${_view}-junit.xml
+                COMMAND junit_merger --output ${_view}-junit.xml --variant ${VARIANT_SANITIZED} --inputs ${_spl_${_view}_junit_xml_list}
+                DEPENDS ${_spl_${_view}_junit_xml_list}
+                COMMENT "Generating ${_view_comment_name} merged JUnit XML ${_view}-junit.xml ..."
+            )
+        endforeach()
 
         # Generate variant-level HTML coverage report
         add_custom_command(
@@ -951,9 +1274,22 @@ function(_spl_coverage_create_overall_report)
             COMMENT "Generating overall code coverage report ${COV_OUT_VARIANT_HTML} ..."
         )
 
+        # unittests keeps what it did before integrations: every test suite and the overall files.
+        # component_tests and integration_tests write the merged files of their own view.
+        set(_component_tests_depends coverage)
+        if("components" IN_LIST _spl_views)
+            list(APPEND _component_tests_depends components-junit.xml components-coverage.json)
+        endif()
+        if("integrations" IN_LIST _spl_views)
+            set(_integration_tests_depends integrations-junit.xml integrations-coverage.json)
+            foreach(_integration_info ${INTEGRATIONS_INFO})
+                string(JSON _integration_name GET ${_integration_info} name)
+                list(APPEND _integration_tests_depends ${_integration_name}_coverage)
+            endforeach()
+        endif()
         add_custom_target(
             unittests
-            DEPENDS coverage ${COV_OUT_VARIANT_HTML} ${COV_OUT_VARIANT_JSON} ${JUNIT_OUT_VARIANT_XML}
+            DEPENDS coverage ${COV_OUT_VARIANT_HTML} variant-coverage.json variant-junit.xml
         )
         add_custom_target(
             coverage_overall_report
@@ -962,6 +1298,8 @@ function(_spl_coverage_create_overall_report)
     else(_SPL_COVERAGE_CREATE_OVERALL_REPORT_IS_NECESSARY)
         add_custom_target(unittests)
     endif(_SPL_COVERAGE_CREATE_OVERALL_REPORT_IS_NECESSARY)
+    add_custom_target(component_tests DEPENDS ${_component_tests_depends})
+    add_custom_target(integration_tests DEPENDS ${_integration_tests_depends})
 endfunction(_spl_coverage_create_overall_report)
 
 macro(_spl_set_test_compile_and_link_options compilerId compilerVersion)
@@ -1001,7 +1339,7 @@ macro(_spl_set_test_compile_and_link_options compilerId compilerVersion)
     endif()
 endmacro(_spl_set_test_compile_and_link_options)
 
-macro(_spl_add_test_suite COMPONENT_NAME PROD_SRC TEST_SOURCES)
+macro(_spl_add_test_suite COMPONENT_NAME PROD_SRC TEST_SOURCES MOCKUP_SRC)
     _spl_set_coverage_create_overall_report_is_necessary()
 
     set(exe_name ${COMPONENT_NAME}_test)
@@ -1009,6 +1347,18 @@ macro(_spl_add_test_suite COMPONENT_NAME PROD_SRC TEST_SOURCES)
     set(MOCK_SRC mockup_${COMPONENT_NAME}.cc)
 
     _spl_set_test_compile_and_link_options(${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION})
+
+    # Mockup sources are real code the unit test needs. They join the partial link before Hammocking runs, so their symbols are not mocked.
+    # They are an object library of their own, so they get no coverage options.
+    # Of the definitions they get only the interface ones (for an integration, its components'); private ones are for the target's own sources.
+    set(_mockup_objects "")
+    if(NOT "${MOCKUP_SRC}" STREQUAL "")
+        add_library(${COMPONENT_NAME}_mockup OBJECT ${MOCKUP_SRC})
+        target_compile_options(${COMPONENT_NAME}_mockup PRIVATE ${TEST_COMPILE_OPTIONS})
+        target_compile_definitions(${COMPONENT_NAME}_mockup PRIVATE ${TEST_COMPILE_DEFINITIONS} "$<TARGET_PROPERTY:${COMPONENT_NAME},INTERFACE_COMPILE_DEFINITIONS>")
+        target_include_directories(${COMPONENT_NAME}_mockup PRIVATE "$<TARGET_PROPERTY:${COMPONENT_NAME},INCLUDE_DIRECTORIES>")
+        set(_mockup_objects "$<TARGET_OBJECTS:${COMPONENT_NAME}_mockup>")
+    endif()
 
     add_executable(${exe_name}
         ${TEST_SOURCES}
@@ -1025,10 +1375,10 @@ macro(_spl_add_test_suite COMPONENT_NAME PROD_SRC TEST_SOURCES)
 
     add_custom_command(
         OUTPUT ${PROD_PARTIAL_LINK}
-        COMMAND ${CMAKE_CXX_COMPILER} -r -nostdlib -o ${PROD_PARTIAL_LINK} $<TARGET_OBJECTS:${COMPONENT_NAME}>
+        COMMAND ${CMAKE_CXX_COMPILER} -r -nostdlib -o ${PROD_PARTIAL_LINK} $<TARGET_OBJECTS:${COMPONENT_NAME}> ${_mockup_objects}
         COMMAND_EXPAND_LISTS
         VERBATIM
-        DEPENDS $<TARGET_OBJECTS:${COMPONENT_NAME}>
+        DEPENDS $<TARGET_OBJECTS:${COMPONENT_NAME}> ${_mockup_objects}
     )
 
     set(component_inc_dirs "$<TARGET_PROPERTY:${COMPONENT_NAME},INCLUDE_DIRECTORIES>")
@@ -1041,12 +1391,21 @@ macro(_spl_add_test_suite COMPONENT_NAME PROD_SRC TEST_SOURCES)
         OUTPUT ${MOCK_SRC}
         BYPRODUCTS mockup_${component_name}.h
         WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
-        COMMAND ${SPL_PYTHON} -m hammocking --suffix _${COMPONENT_NAME} --sources ${PROD_SRC} --plink ${CMAKE_CURRENT_BINARY_DIR}/${PROD_PARTIAL_LINK} --outdir ${CMAKE_CURRENT_BINARY_DIR} --project-root-dir ${CMAKE_SOURCE_DIR} ${_hammocking_config_arg} "$<$<BOOL:${component_inc_dirs}>:-I$<JOIN:${component_inc_dirs},;-I>>" "$<$<BOOL:${component_comp_defs}>:-D$<JOIN:${component_comp_defs},;-D>>" ${COMPILER_SPECIFIC_INCLUDES} -x c
+        COMMAND ${SPL_PYTHON} -m hammocking --suffix _${COMPONENT_NAME} --sources ${PROD_SRC} ${MOCKUP_SRC} --plink ${CMAKE_CURRENT_BINARY_DIR}/${PROD_PARTIAL_LINK} --outdir ${CMAKE_CURRENT_BINARY_DIR} --project-root-dir ${CMAKE_SOURCE_DIR} ${_hammocking_config_arg} "$<$<BOOL:${component_inc_dirs}>:-I$<JOIN:${component_inc_dirs},;-I>>" "$<$<BOOL:${component_comp_defs}>:-D$<JOIN:${component_comp_defs},;-D>>" ${COMPILER_SPECIFIC_INCLUDES} -x c
         COMMAND_EXPAND_LISTS
         VERBATIM
         DEPENDS
         ${PROD_PARTIAL_LINK}
     )
+
+    # Components first defined in an integration's folder are CTest subdirectories of it.
+    # Only the integration's own tests carry the label, so its results hold none of their tests.
+    set(_ctest_label_args "")
+    set(_test_label_properties "")
+    if(_SPL_INTEGRATION)
+        set(_ctest_label_args -L integration)
+        set(_test_label_properties LABELS integration)
+    endif()
 
     # Create unit test results (junit.xml)
     set(TEST_OUT_JUNIT junit.xml)
@@ -1057,7 +1416,7 @@ macro(_spl_add_test_suite COMPONENT_NAME PROD_SRC TEST_SOURCES)
         COMMAND ${SPL_PYTHON} ${SPL_CORE_PYTHON_DIRECTORY}/gcov_maid/gcov_maid.py --working-dir . --wipe-all-gcda
 
         # Run the test executable, generate JUnit report and return 0 independent of the test result
-        COMMAND ${CMAKE_CTEST_COMMAND} ${CMAKE_CTEST_ARGUMENTS} --output-junit ${TEST_OUT_JUNIT} || ${CMAKE_COMMAND} -E true
+        COMMAND ${CMAKE_CTEST_COMMAND} ${CMAKE_CTEST_ARGUMENTS} ${_ctest_label_args} --output-junit ${TEST_OUT_JUNIT} || ${CMAKE_COMMAND} -E true
         DEPENDS ${exe_name}
     )
 
@@ -1068,6 +1427,12 @@ macro(_spl_add_test_suite COMPONENT_NAME PROD_SRC TEST_SOURCES)
     # Collect the generated coverage.json files for the overall report generation
     list(APPEND GLOBAL_COMPONENTS_COVERAGE_JSON_LIST "${CMAKE_CURRENT_BINARY_DIR}/${COV_OUT_JSON}")
     set(GLOBAL_COMPONENTS_COVERAGE_JSON_LIST "${GLOBAL_COMPONENTS_COVERAGE_JSON_LIST}" PARENT_SCOPE)
+
+    # The results of an integration also go to the integration lists. spl_create_integration passes them to the root.
+    if(_SPL_INTEGRATION)
+        list(APPEND GLOBAL_INTEGRATIONS_JUNIT_XML_LIST "${CMAKE_CURRENT_BINARY_DIR}/${TEST_OUT_JUNIT}")
+        list(APPEND GLOBAL_INTEGRATIONS_COVERAGE_JSON_LIST "${CMAKE_CURRENT_BINARY_DIR}/${COV_OUT_JSON}")
+    endif()
 
     # Resolve gcovr once per test suite. CMake caches the result, so this is cheap.
     # Adding GCOVR_EXE to DEPENDS ensures coverage.json is rebuilt when gcovr is updated,
@@ -1101,10 +1466,17 @@ macro(_spl_add_test_suite COMPONENT_NAME PROD_SRC TEST_SOURCES)
         DEPENDS ${COV_OUT_HTML}
     )
     add_custom_target(
-        ${COMPONENT_NAME}_unittests
+        ${COMPONENT_NAME}_tests
         DEPENDS ${COMPONENT_NAME}_coverage
     )
-    add_dependencies(coverage ${COMPONENT_NAME}_coverage)
+    # <component>_unittests stays for backward compatibility; an integration has only <name>_tests
+    if(NOT _SPL_INTEGRATION)
+        add_custom_target(
+            ${COMPONENT_NAME}_unittests
+            DEPENDS ${COMPONENT_NAME}_coverage
+        )
+        add_dependencies(coverage ${COMPONENT_NAME}_coverage)
+    endif()
 
     target_link_libraries(${exe_name}
         ${COMPONENT_NAME}
@@ -1112,10 +1484,14 @@ macro(_spl_add_test_suite COMPONENT_NAME PROD_SRC TEST_SOURCES)
         GTest::gmock_main
         pthread
     )
+    if(NOT "${MOCKUP_SRC}" STREQUAL "")
+        target_link_libraries(${exe_name} ${COMPONENT_NAME}_mockup)
+    endif()
 
     gtest_discover_tests(
         ${exe_name}
         PROPERTIES
+        ${_test_label_properties}
         DISCOVERY_TIMEOUT 60
     )
 endmacro(_spl_add_test_suite)

@@ -78,7 +78,7 @@ function Get-BuildKit {
     if ($buildKit) {
         return $buildKit
     }
-    if ($target.Contains("unittests") -or $target.Contains("reports") -or $target.Contains("source_docs") -or ($target -match '(^|_)(report|docs|coverage)$')) {
+    if ($target.Contains("unittests") -or $target.Contains("reports") -or $target.Contains("source_docs") -or ($target -match '(^|_)(report|docs|coverage|tests)$')) {
         return "test"
     }
     return "prod"

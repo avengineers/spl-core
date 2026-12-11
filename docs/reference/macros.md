@@ -223,6 +223,34 @@ spl_add_test_source(test/test_led_driver.cc)
 
 This example adds the "test_led_driver.cc" source file located in the "test" directory to the component.
 
+(spl_add_mockup_source)=
+
+## spl_add_mockup_source
+
+Add a mockup source file to a component or an integration.
+
+```cmake
+spl_add_mockup_source(<file_name>)
+```
+
+A mockup source is code that a test needs, but that is neither production code nor test code.
+It is linked into the test as built, so its symbols are not mocked, and its lines are not counted in the coverage.
+It takes effect only in a component or integration that has test sources.
+The prod build kit ignores it.
+
+The arguments are:
+
+`<file_name>`
+: The relative path to the mockup source file.
+
+Example:
+
+```cmake
+spl_add_mockup_source(test/mockup/clock.c)
+```
+
+This example links "clock.c" into the unit test of the component without mocking it and without counting it in the coverage.
+
 (spl_create_component)=
 
 ## spl_create_component
@@ -255,6 +283,7 @@ The arguments are:
   the source documentation of those files is generated a second time, and their
   sphinx-needs items (e.g. `impl` needs) appear twice in the report or appear in a
   variant that does not contain the component they belong to.
+  An integration sets this option for you, see {ref}`spl_create_integration <spl_create_integration>`.
 
 Example:
 
@@ -266,17 +295,123 @@ spl_add_test_source(test/test_led_driver.cc)
 spl_create_component(LONG_NAME "LED Driver" LIBRARY_TYPE STATIC)
 ```
 
-Creating an integration test component that compiles the sources of other components,
-but documents only its own test source:
+Please note that this macro performs various tasks related to the component's setup, including documentation and testing, depending on the build configuration (buildKit).
+
+(spl_add_integration)=
+
+## spl_add_integration
+
+Register an integration in a variant.
 
 ```cmake
-spl_add_source(${PROJECT_SOURCE_DIR}/components/led_driver/src/led_driver_main.c)
-spl_add_source(${PROJECT_SOURCE_DIR}/components/button/src/button.c)
-spl_add_test_source(test_integration.cc)
-spl_create_component(LONG_NAME "Integration Tests" NO_FOREIGN_SOURCE_DOCS)
+spl_add_integration(<integration_path>)
 ```
 
-Please note that this macro performs various tasks related to the component's setup, including documentation and testing, depending on the build configuration (buildKit).
+This macro is intended to be used in a variant's `parts.cmake`.
+It enters the integration's directory, where `CMakeLists.txt` names what the integration puts together.
+Only the test build kit builds integrations. In the prod build kit this macro adds nothing, so the variant needs no guard.
+
+The arguments are:
+
+`<integration_path>`
+: The path of the integration's directory, relative to the project root.
+  The integration is named like a component: the path with `/` replaced by `_`.
+
+Example:
+
+```cmake
+spl_add_integration(test/integration_ab)
+```
+
+(spl_add_source_component)=
+
+## spl_add_source_component
+
+Add a component under test to an integration.
+
+```cmake
+spl_add_source_component(<component_path>)
+```
+
+This macro is intended to be used in an integration's `CMakeLists.txt`, before `spl_create_integration`.
+The integration compiles the sources of the component again and counts them in its coverage.
+The component does not have to be part of the variant.
+If nothing has defined the component yet, it is defined here, with its own unit tests.
+The prod build kit does not contain a component that only an integration names.
+
+The arguments are:
+
+`<component_path>`
+: The path of the component, relative to the project root.
+
+Example:
+
+```cmake
+spl_add_source_component(src/led_driver)
+```
+
+(spl_add_mockup_component)=
+
+## spl_add_mockup_component
+
+Add a component to an integration that the components under test need in order to run together.
+
+```cmake
+spl_add_mockup_component(<component_path>)
+```
+
+This macro is intended to be used in an integration's `CMakeLists.txt`, before `spl_create_integration`.
+The integration compiles the sources of the component again, with the test options and without coverage, and links them. Its symbols are not mocked, and they are not counted in the coverage of the integration.
+The component is defined on first use, like a source component.
+
+The arguments are:
+
+`<component_path>`
+: The path of the component, relative to the project root.
+
+Example:
+
+```cmake
+spl_add_mockup_component(src/clock)
+```
+
+(spl_create_integration)=
+
+## spl_create_integration
+
+Create the integration as a test of several components together.
+
+```cmake
+spl_create_integration([LONG_NAME <name>])
+```
+
+This macro is intended to be used at the end of an integration's `CMakeLists.txt`.
+The integration needs at least one test source, added with {ref}`spl_add_test_source <spl_add_test_source>`.
+It builds one test executable from the sources of its source components and its own sources.
+Calls between source components, and calls into mockup components and mockup sources, reach the real code. Only calls to the rest go to generated mocks.
+The integration gets its own test, coverage and report targets, see the {doc}`targets <targets>`.
+
+The arguments are:
+
+`LONG_NAME`
+: (Optional) A human-readable name for the integration. This name is used in the documentation.
+
+To compile the integration with its own options, set them on its object library after this macro:
+
+```cmake
+target_compile_options(<name> PRIVATE <options>)
+```
+
+This target does not compile the mockup components and mockup sources. The object library `<name>_mockup` does.
+If the mockup code needs an option too (for example a forced include), set it on both targets.
+
+The integration compiles all its source components in one target, with `SPLE_TESTABLE_STATIC` defined as empty.
+Two components that have a testable static function with the same name fail to link in one integration.
+
+What carries over from a source component or a mockup component: its sources, their per-file compile options, its public include folders and its interface compile definitions.
+Private options or definitions that the component sets on its own target do not carry over.
+
+Example: see {ref}`How to start working on an integration <start_new_integration>`.
 
 (spl_add_provided_interface)=
 

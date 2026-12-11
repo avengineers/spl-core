@@ -76,6 +76,18 @@ and creates a junit.xml with the results.
 Build kit 'test' shall provide a build target 'unittests', that executes all tests of all SW components.
 ```
 
+```{req} Support Testing of All Components
+:status: done
+
+Build kit 'test' shall provide a build target 'component_tests', that executes all tests of all SW components of a variant.
+```
+
+```{req} Support Integration Testing
+:status: done
+
+Build kit 'test' shall provide a build target 'integration_tests', that executes all tests of all integrations of a variant.
+```
+
 ```{req} Support Creation of Documentation
 :status: done
 
@@ -120,31 +132,39 @@ The project's index.md file shall be static but changeable and configurable.
 
 ## Dependencies of Build Targets
 
-The build targets
+The build targets `docs` and `reports` each run one Sphinx build that creates one document of the
+variant, with all its components. The build targets `<component>_docs` and `<component>_report`
+create one document per component.
 
-* docs
-* reports
-
-are just virtual targets generating several documents, one for each component.
-
-On the other hand the build targets
-
-* doc
-* report
-
-are real targets generating exactly one document including all components.
+The graph shows how the test targets depend on each other and on the merged files.
+What each target runs and writes is in the {doc}`targets <../reference/targets>`.
+An arrow points from a target or file to what it needs.
 
 ```{mermaid}
 graph TB
-    unittests --> component_unittests["&lt;component&gt;_unittests"]
     unittests --> coverage
+    component_tests --> coverage
     coverage --> component_coverage["&lt;component&gt;_coverage"]
-    component_coverage --> coverage_json["coverage.json (per component)"]
-    coverage_json --> variant_coverage_json["variant-coverage.json"]
-    docs --> component_docs["&lt;component&gt;_docs"]
-    reports --> component_report["&lt;component&gt;_reports"]
-    doc
-    report
+    component_tests_one["&lt;component&gt;_tests, &lt;component&gt;_unittests"] --> component_coverage
+    component_coverage --> component_files["junit.xml, coverage.json (per component)"]
+    integration_tests_one["&lt;integration&gt;_tests"] --> integration_coverage["&lt;integration&gt;_coverage"]
+    integration_coverage --> integration_files["junit.xml, coverage.json (per integration)"]
+    unittests --> overall_files["variant-junit.xml, variant-coverage.json"]
+    unittests --> overall_html["reports/coverage/index.html"]
+    component_tests --> components_view["components-junit.xml, components-coverage.json"]
+    integration_tests --> integration_coverage
+    integration_tests --> integrations_view["integrations-junit.xml, integrations-coverage.json"]
+    reports --> overall_files
+    reports --> components_view
+    reports --> integrations_view
+    reports --> coverage_overall_report
+    coverage_overall_report --> overall_html
+    overall_files --> component_files
+    overall_files --> integration_files
+    overall_html --> component_files
+    overall_html --> integration_files
+    components_view --> component_files
+    integrations_view --> integration_files
 ```
 
 ## Folder Structure for Report Creation
