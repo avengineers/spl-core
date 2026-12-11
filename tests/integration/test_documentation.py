@@ -5,7 +5,15 @@ from typing import Any
 import pytest
 from bs4 import BeautifulSoup
 
-from tests.utils import SplKickstartProjectIntegrationTestBase, assert_coverage_report_has_file_tree
+from tests.utils import (
+    PAGE_TITLES,
+    SplKickstartProjectIntegrationTestBase,
+    assert_coverage_report_has_file_tree,
+    assert_index_toctrees,
+    assert_overall_coverage_page_links_report,
+    assert_view_pages_are_orphans,
+    page_title,
+)
 
 
 @pytest.mark.integration
@@ -124,6 +132,10 @@ class TestDocumentation(SplKickstartProjectIntegrationTestBase):
             if has_tests:
                 for report_page in ["unit_test_spec.html", "unit_test_results.html", "coverage.html"]:
                     assert any(href.endswith(report_page) for href in wrapper_hrefs), f"Wrapper page for {component_path} does not nest {report_page}"
+                pages = build_dir / f"reports/html/{rel_build_dir}/{component_path}/reports"
+                for report_page, title, old_title in [("unit_test_spec.html", "Test Specification", "Unit Test Specification"), ("unit_test_results.html", "Test Results", "Unit Test Results")]:
+                    assert page_title(pages / report_page) == title, f"Title of {report_page} of {component_path}"
+                    assert old_title not in BeautifulSoup((pages / report_page).read_text(encoding="utf-8"), "html.parser").get_text(), f"{report_page} of {component_path} shall not contain {old_title!r}"
 
         # Every Sphinx run gets a variant data file next to its config.json.
         for target in ["docs", "reports"]:
@@ -167,6 +179,35 @@ class TestDocumentation(SplKickstartProjectIntegrationTestBase):
         # The component run gets its own variant data file.
         for target in ["docs", "reports"]:
             self._assert_variant_data(build_dir, build_dir / "src/greeter" / target, variant, target)
+
+    def test_build_reports_without_integrations_writes_the_view_pages(self) -> None:
+        variant = "EnglishVariant"
+        result = self.spl_project.build(variant, "reports")
+        assert result is not None and result.returncode == 0, "Execution shall not fail."
+
+        build_dir = self.spl_project.artifacts.get_build_dir(variant, "test")
+        reports_html_dir = build_dir / "reports/html" / build_dir.relative_to(self.spl_project.artifacts.project_root_dir)
+        for page, title in PAGE_TITLES.items():
+            page_file = reports_html_dir / f"reports/{page}.html"
+            assert page_file.exists(), f"{page_file} not found"
+            assert page_title(page_file) == title, f"Title of {page}.html"
+            if page == "overall_coverage":
+                assert_overall_coverage_page_links_report(reports_html_dir / f"reports/{page}.html")
+            if page.startswith("integrations_"):
+                assert "This variant has no integration tests." in BeautifulSoup(page_file.read_text(encoding="utf-8"), "html.parser").get_text(), f"{page}.html shall say that there are no integration tests"
+        assert_view_pages_are_orphans(build_dir / "reports")
+        assert (build_dir / "components-junit.xml").exists() and (build_dir / "components-coverage.json").exists()
+        assert (reports_html_dir / "reports/components_coverage/index.html").exists()
+        assert not (build_dir / "integrations-junit.xml").exists() and not (build_dir / "integrations-coverage.json").exists(), "A variant without integrations shall write no integrations file."
+        for target in ["docs", "reports"]:
+            assert "integrations_info" not in json.loads((build_dir / target / "config.json").read_text(encoding="utf-8"))
+        integrations_page = build_dir / "reports/html/doc/integrations/index.html"
+        assert integrations_page.exists(), f"{integrations_page} not found"
+        assert "This variant has no integrations." in BeautifulSoup(integrations_page.read_text(encoding="utf-8"), "html.parser").get_text()
+        index_soup = BeautifulSoup((build_dir / "reports/html/index.html").read_text(encoding="utf-8"), "html.parser")
+        index_hrefs = [str(a.get("href", "")).replace("\\", "/") for a in index_soup.find_all("a")]
+        assert any(href.endswith("doc/integrations/index.html") for href in index_hrefs), f"Variant report index does not link doc/integrations/index.html: {index_hrefs}"
+        assert_index_toctrees(build_dir / "reports/html/index.html")
 
     @staticmethod
     def _assert_variant_data(build_dir: Path, run_out_dir: Path, variant: str, target: str) -> None:

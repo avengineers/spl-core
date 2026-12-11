@@ -38,10 +38,10 @@ Report
    :id: T_GREETS
    :results: [[links_from_filter("type == 'testcase' and search('^LanguageTests/GreeterTest.Greets/', case)")]]
 
-Unit Test Results
------------------
+Test Results
+------------
 
-.. test-report:: Unit Test Results
+.. test-report:: Test Results
    :id: TEST_RESULT_GREETER
    :file: junit.xml
 """

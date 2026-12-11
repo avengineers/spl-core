@@ -20,4 +20,6 @@ template
 0004-pytest-runs-get-a-configured-console-logger
 0005-configure-writes-the-selected-variant-for-ubcode
 0006-collect-pr-changes-always-runs-and-reports-renames
+0007-components-are-defined-on-first-use
+0008-component-tests-integration-tests-and-reports-have-their-own-targets
 ```

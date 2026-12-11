@@ -68,6 +68,17 @@ Here is an example of the source directory with two components (`src/comp1` and 
 * **Component Definition**
   * The component's `CMakeLists.txt` makes the component available using {ref}`spl_create_component <spl_create_component>`.
 
+(glossary_integration)=
+
+## Integration
+
+An integration is several components put together, for example to test them together or to run them in a simulation environment.
+In spl-core an integration is a test: it compiles the production sources of the components under test into one test executable.
+An integration has its own test results and coverage, shown next to the results of the components.
+
+An integration lives in its own directory, with a `CMakeLists.txt` and a `test` directory.
+See {ref}`How to start working on an integration <start_new_integration>`.
+
 (glossary_ci)=
 
 ## Continuous Integration (CI)

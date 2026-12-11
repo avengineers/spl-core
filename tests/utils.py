@@ -25,6 +25,37 @@ def this_repository_root_dir() -> Path:
 GCOVR_TREE_DATA_ASSIGNMENT = "window.GCOVR_TREE_DATA ="
 
 
+PAGE_TITLES = {
+    "components_test_results": "All Components",
+    "integrations_test_results": "All Integrations",
+    "test_results": "Overall",
+    "components_coverage": "All Components",
+    "integrations_coverage": "All Integrations",
+    "overall_coverage": "Overall",
+    "coverage": "Code Coverage",
+}
+
+
+def assert_index_toctrees(index: Path) -> None:
+    """The two captioned toctrees of the variant report index, with their link texts and targets."""
+    soup = BeautifulSoup(index.read_text(encoding="utf-8"), "html.parser")
+    expected = {
+        "Test Results": [("All Components", "components_test_results.html"), ("All Integrations", "integrations_test_results.html"), ("Overall", "test_results.html")],
+        "Code Coverage": [("All Components", "components_coverage.html"), ("All Integrations", "integrations_coverage.html"), ("Overall", "overall_coverage.html")],
+    }
+    for caption, entries in expected.items():
+        found = [p for p in soup.select("p.caption") if p.select_one("span.caption-text") and p.select_one("span.caption-text").get_text(strip=True) == caption]
+        assert len(found) == 1, f"Caption {caption} not found in {index}"
+        links = [(a.get_text(strip=True), str(a.get("href", "")).replace("\\", "/").split("#")[0].split("/")[-1]) for a in found[0].find_next_sibling("ul").find_all("a")]
+        assert links == entries, f"Toctree {caption} of {index}: {links}"
+
+
+def assert_overall_coverage_page_links_report(page_html: Path) -> None:
+    """The page Overall of the chapter Code Coverage links the overall coverage report, like coverage.html does."""
+    soup = BeautifulSoup(page_html.read_text(encoding="utf-8"), "html.parser")
+    assert any(str(a.get("href", "")).replace("\\", "/").endswith("coverage/index.html") for a in soup.find_all("a")), f"{page_html} shall link coverage/index.html"
+
+
 def assert_coverage_report_has_file_tree(report_html: Path, source_file: str) -> None:
     """Assert that a gcovr HTML report shows its files as a folder tree, with source_file in it.
 
@@ -281,3 +312,15 @@ class SplKickstartProjectIntegrationTestBase(SplProjectIntegrationTestBase):
     @staticmethod
     def create_new_spl_project(out_dir_name: str) -> IntegrationTestsSplProject:
         return IntegrationTestsSplProject(setup_new_spl_project(create_clean_test_dir(out_dir_name).path), ["src/main", "src/greeter"])
+
+
+def page_title(page_html: Path) -> str:
+    """The title of a Sphinx HTML page, without the permalink mark."""
+    return BeautifulSoup(page_html.read_text(encoding="utf-8"), "html.parser").find("h1").get_text(strip=True).rstrip("\u00b6#")
+
+
+def assert_view_pages_are_orphans(reports_dir: Path) -> None:
+    """Every view page that a variant writes starts with :orphan:, so an SPL that does not link it gets no toctree warning."""
+    for page in PAGE_TITLES:
+        first_line = (reports_dir / f"{page}.rst").read_text(encoding="utf-8").splitlines()[0]
+        assert first_line == ":orphan:", f"{page}.rst shall start with :orphan:"

@@ -1,0 +1,8 @@
+spl_add_test_source(test/test_integration_ab.cc)
+spl_add_mockup_source(mockup/int_gen.c)
+spl_add_source_component(src/int_a)
+spl_add_source_component(src/int_b)
+spl_add_source_component(src/int_u)
+spl_add_mockup_component(src/int_m)
+spl_create_integration(LONG_NAME "Integration of A and B")
+target_compile_options(test_integration_ab PRIVATE -include ${CMAKE_CURRENT_LIST_DIR}/forced/int_forced.h)

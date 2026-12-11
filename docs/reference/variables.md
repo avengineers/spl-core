@@ -108,12 +108,14 @@ set(SPL_PROJECT_DOCS_INCLUDE_PATTERNS index.md "doc/**")
 
 List of all productive source files of all components of the current variant.
 It also holds the header files added with {ref}`spl_add_source <spl_add_source>`, which are not compiled.
+In the test build kit, this list and `COMPONENT_NAMES` also hold the components that only an integration names.
 
 (target_include_directories__INCLUDES)=
 
 ## target_include_directories__INCLUDES
 
 List of all include directories of all components of the current variant.
+In the test build kit, it also holds those of the components that only an integration names, not those of the integrations.
 
 ```{attention}
 This variable is deprecated and will be removed in a future release.

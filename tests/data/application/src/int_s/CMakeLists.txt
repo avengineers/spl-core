@@ -1,0 +1,5 @@
+spl_add_source(src/int_s.c)
+spl_add_test_source(test/test_int_s.cc)
+spl_add_mockup_source(test/int_ext.c)
+spl_add_required_interface(src/int_c)
+spl_create_component(LONG_NAME "IntS")
