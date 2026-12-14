@@ -733,14 +733,14 @@ files = [
 
 [[package]]
 name = "clanguru"
-version = "0.26.0"
+version = "0.27.0"
 description = "C language utils and tools based on the clang and binutils modules."
 optional = false
 python-versions = "<4.0,>=3.11"
 groups = ["main"]
 files = [
-    {file = "clanguru-0.26.0-py3-none-any.whl", hash = "sha256:274cf6280096d4ab69c1eb7f1f7a8746e2415ecfc7f76d8a90a5231571ad7cc3"},
-    {file = "clanguru-0.26.0.tar.gz", hash = "sha256:c91471aef719fa3c48d818021fd223426a441bc0d680680089b298c72cb6a4dd"},
+    {file = "clanguru-0.27.0-py3-none-any.whl", hash = "sha256:e13bcdf69fc3ea9ca9664bc1ae4c7776f0792251ad0b968a80f1245754e31f79"},
+    {file = "clanguru-0.27.0.tar.gz", hash = "sha256:1179353937c2fdeae4e83d40263667ccdf532adacef1c3fb61ef81af77f32313"},
 ]
 
 [package.dependencies]
@@ -4738,4 +4738,4 @@ cffi = ["cffi (>=1.17,<2.0) ; platform_python_implementation != \"PyPy\" and pyt
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.14"
-content-hash = "4551a09780c4317a6dbabceea69909f9b60a6973940afd8def25e4f5b653d277"
+content-hash = "b354ea7d3073f5fcc96b6499ef4a24c17306076618b7ae349a94dc1585c1f1cc"

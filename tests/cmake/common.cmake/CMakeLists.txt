@@ -430,3 +430,19 @@ string(JSON _build_config_length LENGTH "${_variant_data_content}" build_config)
 if(NOT _build_config_length EQUAL 2)
     message(FATAL_ERROR "Failing Test case: expected build_config to hold only variant and target but got '${_variant_data_content}'.")
 endif()
+
+# ## test: spl_create_component (a component whose only source is a header) #########
+# given a component that adds only a header with spl_add_source
+
+# when
+spl_add_component(header_only_component)
+
+# then: the header is not compiled, so the component stays an INTERFACE library
+get_target_property(_header_only_component_type header_only_component TYPE)
+if(NOT _header_only_component_type STREQUAL "INTERFACE_LIBRARY")
+    message(FATAL_ERROR "Failing Test case: expected 'INTERFACE_LIBRARY' but got '${_header_only_component_type}'.")
+endif()
+
+# cleanup
+unset(SOURCES)
+unset(COMPONENT_NAMES)

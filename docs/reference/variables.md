@@ -107,6 +107,7 @@ set(SPL_PROJECT_DOCS_INCLUDE_PATTERNS index.md "doc/**")
 ## PROD_SOURCES
 
 List of all productive source files of all components of the current variant.
+It also holds the header files added with {ref}`spl_add_source <spl_add_source>`, which are not compiled.
 
 (target_include_directories__INCLUDES)=
 
