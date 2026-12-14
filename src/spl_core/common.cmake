@@ -94,6 +94,9 @@ macro(spl_add_named_component component_name)
     endif()
 endmacro()
 
+# Header files added with spl_add_source are documented, not compiled.
+set(_SPL_HEADER_FILE_REGEX "\\.(h|hh|hpp|hxx)$")
+
 macro(spl_add_source fileName)
     message(DEBUG "spl_add_source: fileName=${fileName}")
     cmake_parse_arguments(ADD_SOURCE_ARGS "" "" "COMPILE_OPTIONS" ${ARGN})
@@ -226,6 +229,9 @@ macro(spl_create_component)
     set(PROD_SOURCES ${PROD_SOURCES} PARENT_SCOPE)
     message(DEBUG "Productive sources: ${PROD_SOURCES}")
 
+    set(_component_compiled_sources ${SOURCES})
+    list(FILTER _component_compiled_sources EXCLUDE REGEX "${_SPL_HEADER_FILE_REGEX}")
+
     # Collect all component names for later usage (e.g., in an extension)
     list(APPEND COMPONENT_NAMES ${component_name})
     set(COMPONENT_NAMES ${COMPONENT_NAMES} PARENT_SCOPE)
@@ -279,9 +285,9 @@ macro(spl_create_component)
     set(_component_is_header_only FALSE)
 
     # If prod and sources or test and test_sources define library. Else make it an interface and set the flag
-    if((BUILD_KIT STREQUAL prod AND SOURCES) OR
+    if((BUILD_KIT STREQUAL prod AND _component_compiled_sources) OR
         (BUILD_KIT STREQUAL test AND TEST_SOURCES))
-        add_library(${component_name} ${CREATE_COMPONENT_LIBRARY_TYPE} ${SOURCES})
+        add_library(${component_name} ${CREATE_COMPONENT_LIBRARY_TYPE} ${_component_compiled_sources})
     else()
         # Add header only component
         set(_component_is_header_only TRUE)
@@ -289,7 +295,7 @@ macro(spl_create_component)
     endif()
 
     if(BUILD_KIT STREQUAL prod)
-        if(SOURCES)
+        if(_component_compiled_sources)
             # Define list of productive specific compile options for component's sources
             target_compile_definitions(${component_name} PRIVATE
                 SPLE_TESTABLE_STATIC=static
@@ -300,7 +306,7 @@ macro(spl_create_component)
     elseif(BUILD_KIT STREQUAL test)
         # Create component unittests target
         if(TEST_SOURCES)
-            _spl_add_test_suite(${component_name} "${SOURCES}" "${TEST_SOURCES}")
+            _spl_add_test_suite(${component_name} "${_component_compiled_sources}" "${TEST_SOURCES}")
         endif()
 
         set(_component_dir ${CMAKE_CURRENT_LIST_DIR})
@@ -366,8 +372,16 @@ macro(spl_create_component)
                 # test). Documenting them here would duplicate the needs of their owners.
                 _spl_filter_own_sources(_clanguru_all_sources "${CMAKE_CURRENT_SOURCE_DIR}" "${_clanguru_all_sources}")
             endif()
+            # A header has no compile database entry: clanguru reads it with the options of the
+            # component's compiled sources, or of all entries when the component is not compiled.
+            set(_clanguru_header_sources "")
+            if(NOT _component_is_header_only)
+                set(_clanguru_header_sources ${_component_compiled_sources})
+                # Only C/C++ sources are sure to have an entry; clanguru stops on a named source without one.
+                list(FILTER _clanguru_header_sources INCLUDE REGEX "\\.(c|cc|cpp|cxx)$")
+            endif()
             if(_clanguru_all_sources)
-                _spl_generate_clanguru_source_docs(${component_name} "${_clanguru_all_sources}")
+                _spl_generate_clanguru_source_docs(${component_name} "${_clanguru_all_sources}" "${_clanguru_header_sources}")
             endif()
 
             # Store the source docs directory so the report pages can nest it under the
@@ -1148,7 +1162,7 @@ function(_spl_clanguru_docs_options out_var)
     set(${out_var} ${_options} PARENT_SCOPE)
 endfunction()
 
-macro(_spl_generate_clanguru_source_docs COMPONENT_NAME SRC_FILES)
+macro(_spl_generate_clanguru_source_docs COMPONENT_NAME SRC_FILES HEADER_SOURCES)
     if(NOT CLANGURU_EXECUTABLE)
         find_program(CLANGURU_EXECUTABLE clanguru)
     endif()
@@ -1161,7 +1175,20 @@ macro(_spl_generate_clanguru_source_docs COMPONENT_NAME SRC_FILES)
     set(_clanguru_doc_outputs "")
     set(_clanguru_doc_names "")
     _spl_clanguru_docs_options(_clanguru_docs_options)
+    set(_clanguru_header_source_options "")
+    foreach(_header_source ${HEADER_SOURCES})
+        list(APPEND _clanguru_header_source_options --header-source ${_header_source})
+    endforeach()
+    # Which doc comments are active depends on the variant configuration and the compile options.
+    set(_clanguru_docs_depends ${CMAKE_BINARY_DIR}/compile_commands.json)
+    if(EXISTS ${AUTOCONF_H})
+        list(APPEND _clanguru_docs_depends ${AUTOCONF_H})
+    endif()
     foreach(_src_file ${SRC_FILES})
+        set(_clanguru_file_options ${_clanguru_docs_options})
+        if(_src_file MATCHES "${_SPL_HEADER_FILE_REGEX}")
+            list(APPEND _clanguru_file_options ${_clanguru_header_source_options})
+        endif()
         _spl_source_doc_name(_src_doc_name "${_src_file}" "${CMAKE_CURRENT_SOURCE_DIR}")
         set(_doc_output ${_clanguru_docs_out_dir}/${_src_doc_name}.rst)
         get_filename_component(_doc_output_dir ${_doc_output} DIRECTORY)
@@ -1172,8 +1199,8 @@ macro(_spl_generate_clanguru_source_docs COMPONENT_NAME SRC_FILES)
                 --source-file ${_src_file}
                 --output-file ${_doc_output}
                 --compilation-database ${CMAKE_BINARY_DIR}/compile_commands.json
-                ${_clanguru_docs_options}
-            DEPENDS ${_src_file}
+                ${_clanguru_file_options}
+            DEPENDS ${_src_file} ${_clanguru_docs_depends}
             COMMENT "Generating RST docs for ${_src_doc_name} (${COMPONENT_NAME})"
         )
         list(APPEND _clanguru_doc_outputs ${_doc_output})

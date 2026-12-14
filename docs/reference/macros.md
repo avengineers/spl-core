@@ -150,6 +150,15 @@ spl_add_source(src/led_driver_control.c COMPILE_OPTIONS "-w")
 
 This example adds the "led_driver_control.c" source file and applies the compile options "-w" to it.
 
+Adding a header file to the component:
+
+```cmake
+spl_add_source(src/led_driver.c)
+spl_add_source(src/led_driver.h)
+```
+
+A header file (`.h`, `.hh`, `.hpp`, `.hxx`) is not compiled. It is added so that the reports get a source docs page for it, like for a `.c` file, and the detailed design can trace to its declarations. The page shows only the doc comments that the variant compiles as trace items: a header is read with the compile options common to the component's compiled sources. A component whose only sources are headers stays an INTERFACE library. When the build compiles none of the component's sources (only headers, or a component without unit tests in the `test` build kit, where the source docs are made), its headers are read with the options common to all compiled sources of the variant.
+
 ## spl_add_compile_options
 
 Add compile options to a set of source files matching a specified pattern.
