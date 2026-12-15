@@ -1,6 +1,15 @@
 # CHANGELOG
 
 
+## v10.2.0 (2026-12-15)
+
+### Features
+
+- Accept header files in spl_add_source and document them with the compile options of their
+  component
+  ([`1ed25c8`](https://github.com/avengineers/spl-core/commit/1ed25c8add71bb2ecd500bc44437e01079efeb19))
+
+
 ## v10.1.2 (2026-12-09)
 
 ### Documentation
