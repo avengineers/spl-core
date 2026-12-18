@@ -7,7 +7,7 @@ both per-component and variant-level reports using [gcovr](https://gcovr.com).
 
 ### Per-component coverage
 
-After running the `<component>_unittests` or `unittests` target, each component produces:
+After the tests of a component run, the component has:
 
 - `coverage.json` — raw coverage data in gcovr JSON format
 - `reports/coverage/index.html` — HTML coverage report, with a sidebar that shows the files as a folder tree
@@ -16,12 +16,14 @@ Both files are located under `build/<Variant>/test/Debug/<component path>/`.
 
 ### Variant-level coverage
 
-After running the `unittests` target, SPL Core merges all component coverage files into
+SPL Core merges all coverage files of the variant, the integrations' included, into
 a single variant-level summary:
 
 - `variant-coverage.json` — merged JSON summary (gcovr `--json-summary-pretty` format)
 
 This file is located at `build/<Variant>/test/Debug/`.
+Which target runs which tests and writes which of these files, and the merged coverage of all components
+and of all integrations, are listed in the {doc}`targets <../reference/targets>`.
 
 ### Customization
 

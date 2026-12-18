@@ -60,15 +60,19 @@ class SplBuild:
 
     TARGET_VARIANT_BUILD_ARTIFACTS: ClassVar[dict[str, list[str]]] = {"prod/all": ["compile_commands.json"]}
 
+    _TEST_SUITE_ARTIFACTS: ClassVar["SplBuild.BuildArtifacts"] = BuildArtifacts(
+        [
+            "coverage.json",
+            "junit.xml",
+            "reports/coverage/index.html",
+        ],
+        lambda build_dir, component_name: build_dir / component_name,
+    )
+
     TARGET_COMPONENT_BUILD_ARTIFACTS: ClassVar[dict[str, "SplBuild.BuildArtifacts"]] = {
-        "test/unittests": BuildArtifacts(
-            [
-                "coverage.json",
-                "junit.xml",
-                "reports/coverage/index.html",
-            ],
-            lambda build_dir, component_name: build_dir / component_name,
-        ),
+        "test/unittests": _TEST_SUITE_ARTIFACTS,
+        "test/component_tests": _TEST_SUITE_ARTIFACTS,
+        "test/integration_tests": _TEST_SUITE_ARTIFACTS,
         "test/reports": BuildArtifacts(
             [
                 "coverage.html",

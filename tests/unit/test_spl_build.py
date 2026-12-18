@@ -245,6 +245,28 @@ def test_create_artifacts_archive_outside_spl_build(spl_build: SplBuild, tmp_pat
                 Path("build/my_var/test/my_component/reports/coverage/index.html"),
             ],
         ),
+        # test/integration_tests target
+        (
+            "test",
+            "integration_tests",
+            "test/integration_ab",
+            [
+                Path("build/my_var/test/test/integration_ab/coverage.json"),
+                Path("build/my_var/test/test/integration_ab/junit.xml"),
+                Path("build/my_var/test/test/integration_ab/reports/coverage/index.html"),
+            ],
+        ),
+        # test/component_tests target
+        (
+            "test",
+            "component_tests",
+            "my_component",
+            [
+                Path("build/my_var/test/my_component/coverage.json"),
+                Path("build/my_var/test/my_component/junit.xml"),
+                Path("build/my_var/test/my_component/reports/coverage/index.html"),
+            ],
+        ),
         # test/reports target
         (
             "test",

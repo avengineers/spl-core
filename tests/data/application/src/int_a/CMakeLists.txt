@@ -1,0 +1,6 @@
+spl_add_source(src/int_a.c COMPILE_OPTIONS -DINT_FILE_OPTION)
+spl_add_source(src/int_a.h)
+spl_add_test_source(test/test_int_a.cc)
+spl_add_required_interface(src/int_b)
+spl_add_required_interface(src/int_c)
+spl_create_component(LONG_NAME "IntA")

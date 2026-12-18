@@ -52,7 +52,12 @@ depends on the target:
   also carry the clanguru source docs, which hold the test specifications.
 * **Variant reports target** (`reports`): `target: "reports"`,
   `reports_output_dir`, `include_patterns`, and a `components_info` array whose
-  entries have the same per-component fields as above.
+  entries have the same per-component fields as above. With at least one
+  integration it also has `integrations_info`, a list with the same fields as
+  `components_info`. `components_info` holds components only, so a template that
+  does not know `integrations_info` renders as before.
+* **Variant docs target** (`docs`): `target: "docs"`, `include_patterns` and
+  `components_info`, and `integrations_info` under the same rule as for `reports`.
 
 `VARIANT` and `AUTOCONF_JSON_FILE` are passed as additional environment
 variables (the latter exposes the KConfig feature selection).
@@ -132,12 +137,24 @@ into the reports output directory (`{reports_output_dir}/{name}_index.md`):
 ```
 ````
 
-The report pages (`unit_test_spec`, `unit_test_results`, `coverage`) are only
+The report pages (`unit_test_spec`, `unit_test_results`, `coverage`, titled Test Specification,
+Test Results and Code Coverage for a component and an integration alike) are only
 linked when the component has reports (`has_reports`). The files live in the
 build output directory and are regenerated on every CMake reconfigure (they are
 registered via `CMAKE_CONFIGURE_DEPENDS`), so the wrapper set always matches the
 variant's active component set. No wrapper is written for a component without
 documentation.
+
+## Views of the variant report
+
+Every variant has three views: all components, all integrations and overall.
+`_spl_get_views()` lists the views that have tests, and `_spl_coverage_create_overall_report()` merges the
+JUnit and coverage files of each of them. `_spl_create_reports_target()` writes one results page and one
+coverage page per view into the reports output directory, also for a view without tests, which then shows a short text.
+The pages, their titles and the targets that write the merged files are listed in the {doc}`targets <../../reference/targets>`.
+The results pages use the `test-results` directive, which renders a table without needs.
+A merged `test-report` would link every test specification twice. Each integration also gets
+a wrapper page `{name}_index.md`, like a component.
 
 ## How pages are collected per report type
 
@@ -150,6 +167,8 @@ documentation.
   `{name}_index` wrapper page — one collapsible sidebar node per component. For
   the `docs` target (no wrapper pages) it links directly to each component's
   `doc/index`.
+* **`doc/integrations/index.md`** does the same for `build_config.integrations_info`.
+  Every variant has the page; in a variant without integrations it shows a short text.
 
 Report *content* per type is a pure function of `build_config` + the project
 templates; the wrapper pages add the per-component sidebar hierarchy that the

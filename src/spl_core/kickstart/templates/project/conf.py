@@ -26,7 +26,6 @@ exclude_patterns = [
     "build/deps",
     ".venv",
     ".git",
-    "**/test_results.rst",  # We renamed this file, but nobody deletes it.
 ]
 
 include_patterns = ["index.md", "doc/**"]
