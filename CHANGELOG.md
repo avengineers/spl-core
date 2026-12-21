@@ -1,6 +1,14 @@
 # CHANGELOG
 
 
+## v10.3.0 (2026-12-21)
+
+### Features
+
+- Declare integrations and show them in the variant report
+  ([`6b97b7f`](https://github.com/avengineers/spl-core/commit/6b97b7ffe4c97976dfa24fc77fde933d4676d95b))
+
+
 ## v10.2.0 (2026-12-15)
 
 ### Features
