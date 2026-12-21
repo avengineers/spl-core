@@ -733,14 +733,14 @@ files = [
 
 [[package]]
 name = "clanguru"
-version = "0.27.0"
+version = "0.28.0"
 description = "C language utils and tools based on the clang and binutils modules."
 optional = false
 python-versions = "<4.0,>=3.11"
 groups = ["main"]
 files = [
-    {file = "clanguru-0.27.0-py3-none-any.whl", hash = "sha256:e13bcdf69fc3ea9ca9664bc1ae4c7776f0792251ad0b968a80f1245754e31f79"},
-    {file = "clanguru-0.27.0.tar.gz", hash = "sha256:1179353937c2fdeae4e83d40263667ccdf532adacef1c3fb61ef81af77f32313"},
+    {file = "clanguru-0.28.0-py3-none-any.whl", hash = "sha256:6f956e06c3c34d3b724dd7ca36c88a463b0eca37d6635883c2c7e6e94063ed70"},
+    {file = "clanguru-0.28.0.tar.gz", hash = "sha256:7e32e9a7076399620dc3260b5634a095cc0d65415cb349b5c57ac2487b3307b3"},
 ]
 
 [package.dependencies]
@@ -1401,14 +1401,14 @@ test = ["basedpyright (==1.39.9) ; python_version >= \"3.9\" and sys_platform !=
 
 [[package]]
 name = "hammocking"
-version = "1.0.4"
+version = "1.0.8"
 description = "Create mocks for c-code automatically"
 optional = false
 python-versions = "<3.14,>=3.11"
 groups = ["main"]
 files = [
-    {file = "hammocking-1.0.4-py3-none-any.whl", hash = "sha256:40f0cedb354fc4c5c6244f6e6d8629912654fa85e7eeb4c8b5ad2d7490200f18"},
-    {file = "hammocking-1.0.4.tar.gz", hash = "sha256:9e6ec7fa1e5c60f756cbb46411fa0b57e56ef18c53a65f4491ed2cebc103b1a5"},
+    {file = "hammocking-1.0.8-py3-none-any.whl", hash = "sha256:53db6b9236d94d1b113a841385446d9e5cbca21f3b0b32a74922e2597920e7a6"},
+    {file = "hammocking-1.0.8.tar.gz", hash = "sha256:1f9adfc565bdc81383712451fbeb3730f501f65cb50f23f012584cc56ed6e7ab"},
 ]
 
 [package.dependencies]
@@ -2044,14 +2044,14 @@ htmlsoup = ["BeautifulSoup4"]
 
 [[package]]
 name = "markdown-it-py"
-version = "4.3.0"
+version = "4.4.0"
 description = "Python port of markdown-it. Markdown parsing, done right!"
 optional = false
 python-versions = ">=3.10"
 groups = ["main", "dev"]
 files = [
-    {file = "markdown_it_py-4.3.0-py3-none-any.whl", hash = "sha256:7aa1511a46c39138de78d9eba92ce47e63124d8003fc98b3a351909e04239efa"},
-    {file = "markdown_it_py-4.3.0.tar.gz", hash = "sha256:91a58fa5b72c71a40cf7177250fd767480d7a2bb3ac426ccfb76fb90305fdaaa"},
+    {file = "markdown_it_py-4.4.0-py3-none-any.whl", hash = "sha256:54aabf22be5c222fb6267aa11bed4c616658c7cee1ba0dc9bd87a1e3258395ad"},
+    {file = "markdown_it_py-4.4.0.tar.gz", hash = "sha256:fd3818d620986c906b06e15cd8d2013a55fe58c948ce1fe6f2ebf926145a0503"},
 ]
 
 [package.dependencies]
@@ -2059,9 +2059,9 @@ mdurl = ">=0.1,<1.0"
 
 [package.extras]
 benchmarking = ["psutil", "pytest", "pytest-benchmark"]
-compare = ["markdown (>=3.4,<4.0)", "markdown-it-pyrs", "mistletoe (>=1.0,<2.0)", "mistune (>=3.0,<4.0)", "panflute (>=2.3,<3.0)"]
+compare = ["markdown (>=3.4,<4.0)", "markdown-it-pyrs", "mistletoe (>=1.0,<2.0)", "mistune (>=3.0,<4.0)", "panflute (>=2.3,<4.0)"]
 coverage = ["coverage", "pytest-cov"]
-linkify = ["linkify-it-py (>=1,<3)"]
+linkify = ["linkify-it-py (>=2.2.1,<3)"]
 plugins = ["mdit-py-plugins (>=0.5.0)"]
 profiling = ["gprof2dot"]
 rtd = ["ipykernel", "jupyter_sphinx", "mdit-py-plugins (>=0.5.0)", "myst-parser", "pyyaml", "sphinx", "sphinx-book-theme (>=1.0,<2.0)", "sphinx-copybutton", "sphinx-design"]
@@ -2263,14 +2263,14 @@ python-dateutil = ">=2.7"
 
 [[package]]
 name = "mdit-py-plugins"
-version = "0.7.0"
+version = "0.8.0"
 description = "Collection of plugins for markdown-it-py"
 optional = false
 python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "mdit_py_plugins-0.7.0-py3-none-any.whl", hash = "sha256:7f8e30403f3dd8bfe3afcdcbc6e61066d3f2e714167507b9c26eb385ec399353"},
-    {file = "mdit_py_plugins-0.7.0.tar.gz", hash = "sha256:26d2179227aaf4d1dc7acffe7a738cbd15cade6b5a61cff0a2cbf9fed93efede"},
+    {file = "mdit_py_plugins-0.8.0-py3-none-any.whl", hash = "sha256:f8a0ef23a46fd7f647512f9df77b66aefeabd9909ac0fa384ccfa5619c06f31d"},
+    {file = "mdit_py_plugins-0.8.0.tar.gz", hash = "sha256:7a6e8cfb7e01906ea60ac6d81b2375090a06e32484fcf2f6aa55dd56b00c3c26"},
 ]
 
 [package.dependencies]
@@ -2379,27 +2379,27 @@ type = ["mypy", "mypy-extensions"]
 
 [[package]]
 name = "myst-parser"
-version = "5.2.0"
+version = "5.2.1"
 description = "An extended [CommonMark](https://spec.commonmark.org/) compliant parser,"
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "myst_parser-5.2.0-py3-none-any.whl", hash = "sha256:517c91da81e6898c6aaa223c236f384e6f5cc5d14ab7df38b11164862c1b6e1a"},
-    {file = "myst_parser-5.2.0.tar.gz", hash = "sha256:749cc02793f2be6b984b0b59b1fe33b6ed61d77644499b85db436d0d20117fa4"},
+    {file = "myst_parser-5.2.1-py3-none-any.whl", hash = "sha256:7fa3531303efc8f8818d0f9fddc3dc0b674979ecade48d7de4ff11e8390ea077"},
+    {file = "myst_parser-5.2.1.tar.gz", hash = "sha256:abafc07e5ed7f78f1fe4d47281bbae5a0fcce28adeb5ba751203a0f38214fc09"},
 ]
 
 [package.dependencies]
 docutils = ">=0.20,<0.24"
 jinja2 = "*"
-markdown-it-py = ">=4.2,<5.0"
-mdit-py-plugins = ">=0.7,<1.0"
+markdown-it-py = ">=4.4,<5.0"
+mdit-py-plugins = ">=0.8,<1.0"
 pyyaml = "*"
 sphinx = ">=8,<10"
 
 [package.extras]
 code-style = ["pre-commit (>=4.0,<5.0)"]
-linkify = ["linkify-it-py (>=2.0,<3.0)"]
+linkify = ["linkify-it-py (>=2.2.2,<3)"]
 rtd = ["ipython", "sphinx (>=8)", "sphinx-autodoc2 (>=0.5.0,<0.6.0)", "sphinx-book-theme (>=1.1,<2.0)", "sphinx-copybutton", "sphinx-design", "sphinx-pyscript", "sphinx-syntax-example (>=0.2.0,<0.3.0)", "sphinx-tippy (>=0.4.3)", "sphinx-togglebutton", "sphinxext-opengraph (>=0.13.0,<0.14.0)", "sphinxext-rediraffe (>=0.3.0,<0.4.0)"]
 testing = ["beautifulsoup4", "coverage[toml]", "defusedxml", "pygments (<2.22)", "pytest (>=9,<10)", "pytest-cov", "pytest-param-files (>=0.6.0,<0.7.0)", "pytest-regressions", "sphinx-pytest (>=0.3.0,<0.4.0)"]
 testing-docutils = ["pygments", "pytest (>=9,<10)", "pytest-param-files (>=0.6.0,<0.7.0)"]
@@ -3172,14 +3172,14 @@ typing-extensions = ">=4.14.1"
 
 [[package]]
 name = "pydata-sphinx-theme"
-version = "0.24.0"
+version = "0.25.0"
 description = "Bootstrap-based Sphinx theme from the PyData community"
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "pydata_sphinx_theme-0.24.0-py3-none-any.whl", hash = "sha256:195bc167ab1dcf0b31037e26f145f60461dc9cbb1eb2011283565567ee4fb6e5"},
-    {file = "pydata_sphinx_theme-0.24.0.tar.gz", hash = "sha256:bc9050daac696ab62c817e324ef29ee43720c2e6068fde809c76a52d4c788ac2"},
+    {file = "pydata_sphinx_theme-0.25.0-py3-none-any.whl", hash = "sha256:bfe6aa225d55ede16f2fff32ad2c6dce7d36b6815cce81900a32c5106f87d8db"},
+    {file = "pydata_sphinx_theme-0.25.0.tar.gz", hash = "sha256:d007ed48d20bc6a55440a294e3528f019ec33d8a0b129445d8a6ee41b696c706"},
 ]
 
 [package.dependencies]
@@ -3195,9 +3195,9 @@ sphinx = ">=8.2,<10"
 [package.extras]
 a11y = ["pydata-sphinx-theme[test]"]
 dev = ["pandoc", "pre-commit", "pydata-sphinx-theme[doc,test]", "pyyaml", "sphinx-theme-builder[cli]", "tox"]
-doc = ["ablog (>=0.11.8)", "astroid (>=3,!=4.0.3)", "colorama", "graphviz", "ipykernel", "ipyleaflet", "ipywidgets", "jupyter_sphinx", "jupyterlite-sphinx", "linkify-it-py", "matplotlib", "myst-parser", "nbsphinx", "numpy", "numpydoc", "pandas", "plotly", "rich", "sphinx-autoapi (==3.6.1)", "sphinx-copybutton", "sphinx-design", "sphinx-favicon (>=1.0.1)", "sphinx-sitemap (<2.7.0)", "sphinx-togglebutton", "sphinxcontrib-mermaid", "sphinxcontrib-youtube (>=1.4.1)", "sphinxext-rediraffe", "xarray"]
+doc = ["ablog (>=0.11.8)", "astroid (>=3,!=4.0.3)", "colorama", "graphviz", "ipykernel", "ipyleaflet", "ipywidgets", "jupyter_sphinx", "jupyterlite-sphinx", "linkify-it-py", "matplotlib", "myst-parser", "nbsphinx", "numpy", "numpydoc", "pandas", "plotly", "rich", "sphinx-autoapi (==3.6.1)", "sphinx-copybutton", "sphinx-design (>=0.8)", "sphinx-favicon (>=1.0.1)", "sphinx-sitemap (<2.7.0)", "sphinx-togglebutton", "sphinxcontrib-mermaid", "sphinxcontrib-youtube (>=1.4.1)", "sphinxext-rediraffe", "xarray"]
 i18n = ["Babel", "jinja2"]
-test = ["playwright (==1.63.0)", "pytest", "pytest-cov", "pytest-playwright", "pytest-regressions", "sphinx[test]", "typing-extensions"]
+test = ["playwright (==1.64.1)", "pytest", "pytest-cov", "pytest-playwright", "pytest-regressions", "sphinx[test]", "typing-extensions"]
 
 [[package]]
 name = "pygments"
@@ -3248,14 +3248,14 @@ diagrams = ["jinja2", "railroad-diagrams"]
 
 [[package]]
 name = "pypeline-runner"
-version = "1.41.0"
+version = "1.42.0"
 description = "Configure and execute pipelines with Python (similar to GitHub workflows or Jenkins pipelines)."
 optional = false
 python-versions = "<4.0,>=3.11"
 groups = ["main"]
 files = [
-    {file = "pypeline_runner-1.41.0-py3-none-any.whl", hash = "sha256:c834f3bf35505ae4fe1f10136653bc4cecb0c0d00f671e68c3b9b33f7d26e6b4"},
-    {file = "pypeline_runner-1.41.0.tar.gz", hash = "sha256:29a54fa6500fa18a65790a8b2b904d405e6f728f59ca9caea7ca9ad68d937464"},
+    {file = "pypeline_runner-1.42.0-py3-none-any.whl", hash = "sha256:d7c44009dc971e6bdcd1a8add245e6ba4279b187b9ef494bf99d2a67d461a0a7"},
+    {file = "pypeline_runner-1.42.0.tar.gz", hash = "sha256:5770cec9ebb5679ce4732ffaf5149f9cd5e196f91565b29867842094e79fb652"},
 ]
 
 [package.dependencies]
@@ -3699,30 +3699,30 @@ oldlibyaml = ["ruamel.yaml.clib ; platform_python_implementation == \"CPython\""
 
 [[package]]
 name = "ruff"
-version = "0.17.6"
+version = "0.17.8"
 description = "An extremely fast Python linter and code formatter, written in Rust."
 optional = false
 python-versions = ">=3.7"
 groups = ["dev"]
 files = [
-    {file = "ruff-0.17.6-py3-none-linux_armv6l.whl", hash = "sha256:084d9c8f5ec718e7eba007dba339e7cb4f7571d2f267558ae080bf428fb6a69b"},
-    {file = "ruff-0.17.6-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:9d44ef2140402043fd6f689ef541858b80883a8b0a02e38539ef0614ebe57d0c"},
-    {file = "ruff-0.17.6-py3-none-macosx_11_0_arm64.whl", hash = "sha256:9fbddc08577592e283c265d865e0182de6e33db185494db7b06290d989d888e5"},
-    {file = "ruff-0.17.6-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:435241c61af5909a022f76219d3d1bf24730dc1bf0acabb5ddf4b569ab3cbb30"},
-    {file = "ruff-0.17.6-py3-none-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:d006bbb2945edb17b0ce6a0c1b5f5a8d81ba11dbac294a0a925effa22ce34feb"},
-    {file = "ruff-0.17.6-py3-none-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:fd661702202a89c00a4c9d0339008805fa5876bfa1c57e165495c2e62230dfbf"},
-    {file = "ruff-0.17.6-py3-none-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:6a12c50a33936dc00db2be21ba25fb168a8b95c55eda2a3ac85005af69885e4b"},
-    {file = "ruff-0.17.6-py3-none-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:b5aba93b3db4b70c5697e4fee6e0d5b9c8452a9a3a03679611cadc25915a2173"},
-    {file = "ruff-0.17.6-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:aa3b08254a732acba246891089a152c47c5733dc36b8ecb76ce8602f8326e5e4"},
-    {file = "ruff-0.17.6-py3-none-manylinux_2_31_riscv64.whl", hash = "sha256:0692088e6b33455572fb18465e891b443f196e98dc1986825685c77ff6f4c5ac"},
-    {file = "ruff-0.17.6-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:fb589e032806bb942e4fb526f30b80a1a64112147ed9f1d38cc3de2e255b6f45"},
-    {file = "ruff-0.17.6-py3-none-musllinux_1_2_armv7l.whl", hash = "sha256:1939b3d701c7b6981b7cf93473de5bf88b129b9ba84efaed5154cc517c44634d"},
-    {file = "ruff-0.17.6-py3-none-musllinux_1_2_i686.whl", hash = "sha256:1a0bea6aa1216e0ec4cd35d3dbccec0d772a7c2aad28ec9c6e82571dff2c20b0"},
-    {file = "ruff-0.17.6-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:3db61f5015600543a581b07fa7f6f64afa0eeedefe16034cadd88c4074087582"},
-    {file = "ruff-0.17.6-py3-none-win32.whl", hash = "sha256:c2f4af6670b7a0501904e881bb3f1f24bd0d964dec1eedbd85f0eb73786e1128"},
-    {file = "ruff-0.17.6-py3-none-win_amd64.whl", hash = "sha256:9cd2fd9923e9806b8b6b67a3469e2258e84bd4d21e45d5a1a690afdfb9c8e57d"},
-    {file = "ruff-0.17.6-py3-none-win_arm64.whl", hash = "sha256:d8b14e1473dc86ab9069cf7a2ba5041dc012f59110201844ed04cfddf07055a0"},
-    {file = "ruff-0.17.6.tar.gz", hash = "sha256:2b04276561331300325040bdca21460770029ec574d4c479099e39e8ad1ed43c"},
+    {file = "ruff-0.17.8-py3-none-linux_armv6l.whl", hash = "sha256:94fd372d8e90cb23893354cc2225efcc36620659b7ecbb3c993d16c1ef1c0dae"},
+    {file = "ruff-0.17.8-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:2d0b10cb54b8b27767f1d1e4380be7073e35782706b8558b647f06d81769182b"},
+    {file = "ruff-0.17.8-py3-none-macosx_11_0_arm64.whl", hash = "sha256:c868910abb6414d441e2fd2107c26ab535f54989c9801db3779b15a4a35f92df"},
+    {file = "ruff-0.17.8-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:587f1062e2ad0edcee1531ec91658b4fc2380c3773c7ea94db4a4d9348002efe"},
+    {file = "ruff-0.17.8-py3-none-manylinux2014_armv7l.manylinux_2_17_armv7l.whl", hash = "sha256:5f911a0f292b81f9c22c5f1631e8aae7eca27a504297a49215af2eb42282bfbd"},
+    {file = "ruff-0.17.8-py3-none-manylinux2014_i686.manylinux_2_17_i686.whl", hash = "sha256:a075991ca59c12f20d78c89e4e461449ef91e5eb723d62aa8a471caaa753c35c"},
+    {file = "ruff-0.17.8-py3-none-manylinux2014_ppc64le.manylinux_2_17_ppc64le.whl", hash = "sha256:4df43606bfb61b83e832f78b561b77b9906e4204699ed55e56b0c5ad1fa7fb4b"},
+    {file = "ruff-0.17.8-py3-none-manylinux2014_s390x.manylinux_2_17_s390x.whl", hash = "sha256:e38042321446dd24bd5204cab6aac498f01565ee4710d84c0ffaa1bc092a8a24"},
+    {file = "ruff-0.17.8-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:c7bd5ecaa7d7546b337e0219be60a935b1bb9ef390fa337c7879b691bc022824"},
+    {file = "ruff-0.17.8-py3-none-manylinux_2_31_riscv64.whl", hash = "sha256:32e7799f9786c9247209890d60192fb13a79dba6fbf3563b4fa36e045e46ec4e"},
+    {file = "ruff-0.17.8-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:fa99ad7d33d49ef792889959f9916ca37cf4ad87f5b796a36ab0dbd3c31c1e40"},
+    {file = "ruff-0.17.8-py3-none-musllinux_1_2_armv7l.whl", hash = "sha256:9c84f91cdd882f8ac036c1fb18f9db3dd22f4dd7c8bb3cb293269a2c11aca71c"},
+    {file = "ruff-0.17.8-py3-none-musllinux_1_2_i686.whl", hash = "sha256:6dc7334818f4479f68919e4e18ecc4c17915738c738b7d3124724b64356213f0"},
+    {file = "ruff-0.17.8-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:7e7c2dfccb55165da4030be2bef959aaf5e5d80aa8b4e47c6d37089ef3fcf909"},
+    {file = "ruff-0.17.8-py3-none-win32.whl", hash = "sha256:50575bffb2dca4d030675804713f9530aa96d5051af66311d42e5d791c80fdbe"},
+    {file = "ruff-0.17.8-py3-none-win_amd64.whl", hash = "sha256:8113402adfdac5d658656755bc8c56f457d28a9396aa6668c97d14df7f6a46d2"},
+    {file = "ruff-0.17.8-py3-none-win_arm64.whl", hash = "sha256:905fbc444636ab1625d9344b7a73053224a1012d18341d589cdce69b8f924c04"},
+    {file = "ruff-0.17.8.tar.gz", hash = "sha256:8e95a0096bebf3ac5d6eb70e10ec8c72be80d33591d6edd1c5c6bc999650f248"},
 ]
 
 [[package]]
@@ -3908,19 +3908,19 @@ theme-sbt = ["sphinx-book-theme (>=1.2,<2.0)"]
 
 [[package]]
 name = "sphinx-needs"
-version = "9.3.0"
+version = "9.4.0"
 description = "Sphinx needs extension for managing needs/requirements and specifications"
 optional = false
 python-versions = "<4,>=3.11"
 groups = ["main"]
 files = [
-    {file = "sphinx_needs-9.3.0-py3-none-any.whl", hash = "sha256:eb86a0386aadc2e9465b3d269b0f90849777c5a636e94ac0380e9d7728dd097f"},
-    {file = "sphinx_needs-9.3.0.tar.gz", hash = "sha256:b21f2576f1dfc8fb71241330636584a99eb44041c285f0c714e1bbb9d7d01e1d"},
+    {file = "sphinx_needs-9.4.0-py3-none-any.whl", hash = "sha256:6d3be91e7dc0082621fd607c94acaac24c949c23f5fc9752bd34ff0d35e6049c"},
+    {file = "sphinx_needs-9.4.0.tar.gz", hash = "sha256:9f473e947ddd1f1443d5d4028e5636019ebad92e9c03be4e733d4f44e6720a35"},
 ]
 
 [package.dependencies]
 docutils = ">=0.21"
-jsonschema-rs = ">=0.37.1,<0.59"
+jsonschema-rs = ">=0.37.1,<0.65"
 minijinja = ">=3.1.0,<4"
 requests = ">=2.32,<3.0"
 requests-file = ">=2.1,<4.0"
@@ -3928,8 +3928,8 @@ sphinx = ">=7.4,<10"
 sphinx-data-viewer = ">=0.1.5,<0.2.0"
 sphinxcontrib-jquery = ">=4.0,<5.0"
 typing-extensions = ">=4.14.0"
-ub-needs-exchange = ">=1.2.0,<2"
-ub-project = ">=1.3.0,<2"
+ub-needs-exchange = ">=1.3.0,<2"
+ub-project = ">=1.4.0,<2"
 
 [package.extras]
 docs = ["matplotlib (>=3.3.0)", "sphinx-ai-index (>=1.0.0,<2)", "sphinx-copybutton (>=0.5,<1.0)", "sphinx-design (>=0.8.0,<1)", "sphinx-syntax-example (>=0.2.0,<0.3.0)", "sphinxcontrib-mermaid (>=1.0.0,<3)", "sphinxcontrib-plantuml (>=0.0,<1.0)", "sphinxcontrib-programoutput (>=0.17,<1.0)"]
@@ -3941,14 +3941,14 @@ theme-rtd = ["sphinx_rtd_theme (>=3.0.2,<4)"]
 
 [[package]]
 name = "sphinx-new-tab-link"
-version = "0.8.2"
+version = "0.8.4"
 description = "Open external links in new tabs of the browser in Sphinx HTML documents"
 optional = false
 python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "sphinx_new_tab_link-0.8.2-py3-none-any.whl", hash = "sha256:c347d2a228d24f522d8b2c7e9aa453fcea87cfc0a98f50617a4dac702e9e3f9f"},
-    {file = "sphinx_new_tab_link-0.8.2.tar.gz", hash = "sha256:8a339fbfcb1712db8eb3d503c61b86da11a52f1216bd308d6f6dcec6139dd8ea"},
+    {file = "sphinx_new_tab_link-0.8.4-py3-none-any.whl", hash = "sha256:f5773dd89cc3a0d18ab874c561ce72c9573820a8d136d066f3fe3c22f24bac5a"},
+    {file = "sphinx_new_tab_link-0.8.4.tar.gz", hash = "sha256:673450bbb7f13cef41d62cd262f5adee66586604e0a87f55cff361548dd97594"},
 ]
 
 [package.dependencies]
@@ -3963,25 +3963,25 @@ typecheck = ["mypy", "types-beautifulsoup4", "types-docutils"]
 
 [[package]]
 name = "sphinx-test-reports"
-version = "4.0.0"
+version = "4.1.0"
 description = "Sphinx extension for showing test results and test environment information inside sphinx documentations"
 optional = false
 python-versions = "<4,>=3.11"
 groups = ["main"]
 files = [
-    {file = "sphinx_test_reports-4.0.0-py3-none-any.whl", hash = "sha256:49311328b358d9e2641d79922f832972ee8ac299a6134f9432738fe58c4a01af"},
-    {file = "sphinx_test_reports-4.0.0.tar.gz", hash = "sha256:f4900b1e419729f3f4c84c59c343ad7cc99365d0fe3c07bd093fc44b6645ac79"},
+    {file = "sphinx_test_reports-4.1.0-py3-none-any.whl", hash = "sha256:1ac8d0958d11d76cf716b01e3e7f37a92953c4b746c7c91cd4adfe5bef7c3398"},
+    {file = "sphinx_test_reports-4.1.0.tar.gz", hash = "sha256:f43e580c2aa7fa2efe24193fe19c91fbcd071f5055d7b3e77b7d337cf3b8c7b1"},
 ]
 
 [package.dependencies]
 docutils = ">=0.21"
 sphinx = ">=7.4"
-sphinx-needs = ">=9.2.0,<10"
-ub-test-reports = ">=2.0.0,<3"
+sphinx-needs = ">=9.4.0,<10"
+ub-test-reports = ">=2.1.0,<3"
 
 [package.extras]
-docs = ["furo (>=2025.12.19)", "packaging", "pillow", "sphinx", "sphinx-ai-index (>=1.0.0,<2)", "sphinx-design", "sphinx-needs (>=9.2.0,<10)", "sphinxcontrib-plantuml"]
-pytest = ["ub-test-reports[pytest] (>=2.0.0,<3)"]
+docs = ["furo (>=2025.12.19)", "packaging", "pillow", "sphinx", "sphinx-ai-index (>=1.0.0,<2)", "sphinx-design", "sphinx-needs (>=9.4.0,<10)", "sphinxcontrib-plantuml"]
+pytest = ["ub-test-reports[pytest] (>=2.1.0,<3)"]
 
 [[package]]
 name = "sphinxcontrib-applehelp"
@@ -4336,14 +4336,14 @@ files = [
 
 [[package]]
 name = "typer"
-version = "0.29.3"
+version = "0.29.5"
 description = "Typer, build great CLIs. Easy to code. Based on Python type hints."
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "typer-0.29.3-py3-none-any.whl", hash = "sha256:1fd37275046faecc86caa2e0e313978c10db71533fc0fe1a48f4e03a60efc23c"},
-    {file = "typer-0.29.3.tar.gz", hash = "sha256:8189a53bb9684dc551e0b61e71904b323214884f2eb14bfe71aa859ae980d10a"},
+    {file = "typer-0.29.5-py3-none-any.whl", hash = "sha256:4faa8363dddaf3637e17aa3c172ae6d8e036da07cf8956d405e9acaff78d737b"},
+    {file = "typer-0.29.5.tar.gz", hash = "sha256:10a9806f2b03a5579ab2ebce39c5daba9c268b61b1a3e485db040ea0e1342e68"},
 ]
 
 [package.dependencies]
@@ -4394,26 +4394,26 @@ files = [
 
 [[package]]
 name = "ub-needs-exchange"
-version = "1.2.0"
+version = "1.3.1"
 description = "The record of the needs.json exchange format, and its reader, for the sphinx-needs family and ubCode"
 optional = false
 python-versions = "<4,>=3.11"
 groups = ["main"]
 files = [
-    {file = "ub_needs_exchange-1.2.0-py3-none-any.whl", hash = "sha256:e92a06455ec4c20ce43d8108856002dbc00c9b603d27f68e1a0b249737fa94a4"},
-    {file = "ub_needs_exchange-1.2.0.tar.gz", hash = "sha256:d5ab53946b6bbbd88b9a2677f56688963981a8bc5fe2835208d07402bcd1451d"},
+    {file = "ub_needs_exchange-1.3.1-py3-none-any.whl", hash = "sha256:c4a11a669832e31cd4402ff87c3759a42f55ab4f90438c5d2f0f15dbd329e4fc"},
+    {file = "ub_needs_exchange-1.3.1.tar.gz", hash = "sha256:2eaac065a1f48824afaa5dcd745bf8852d009c62a2650d926340a94344946a13"},
 ]
 
 [[package]]
 name = "ub-project"
-version = "1.3.0"
+version = "1.4.0"
 description = "The shared reader for ubproject.toml and its variant data, for the sphinx-needs family and ubCode"
 optional = false
 python-versions = "<4,>=3.11"
 groups = ["main"]
 files = [
-    {file = "ub_project-1.3.0-py3-none-any.whl", hash = "sha256:fe849be49ef57ae9d85de2a84875fec65032d3600fb8c94bf4b94eb0d6a1388a"},
-    {file = "ub_project-1.3.0.tar.gz", hash = "sha256:17ac4adfceddb3256dd671ae75f804233641c3f3efa44bc1195f47d93a0c371f"},
+    {file = "ub_project-1.4.0-py3-none-any.whl", hash = "sha256:471b79c7ab3f2b1ab35f527b6396d1f15936a6a25222b778e63afbc1deb42709"},
+    {file = "ub_project-1.4.0.tar.gz", hash = "sha256:e2681d017ea3f6e866ab817d3099d1c80f75a632166c207a7ddd664de917be90"},
 ]
 
 [package.dependencies]
@@ -4421,19 +4421,19 @@ tomli = {version = ">=2.4.0", markers = "python_version < \"3.15\""}
 
 [[package]]
 name = "ub-test-reports"
-version = "2.0.0"
+version = "2.1.0"
 description = "Test results as needs without Sphinx: report parsers, the needs.json converter and the pytest plugin"
 optional = false
 python-versions = "<4,>=3.11"
 groups = ["main"]
 files = [
-    {file = "ub_test_reports-2.0.0-py3-none-any.whl", hash = "sha256:f149cb7802e67e0d3d483ed6a8788e8c582088c7cdb90e58ddcfbb2ad6fc53fc"},
-    {file = "ub_test_reports-2.0.0.tar.gz", hash = "sha256:97615c65af1f8c0e254b0798090a58ea5bbc072138b8ff3e9f06d7e24c217a8d"},
+    {file = "ub_test_reports-2.1.0-py3-none-any.whl", hash = "sha256:f5bda2b3e1e48ece642a8d3a98d3a32dabd024789a0c8ced95c3b3dd948d407d"},
+    {file = "ub_test_reports-2.1.0.tar.gz", hash = "sha256:68fdc8cd300b9a24492859c011822d355c89141e43d14da5591924ef9d0de46f"},
 ]
 
 [package.dependencies]
 lxml = "*"
-ub-project = ">=1.2.0,<2"
+ub-project = ">=1.4.0,<2"
 
 [package.extras]
 pytest = ["pytest (>=7.0)"]
@@ -4738,4 +4738,4 @@ cffi = ["cffi (>=1.17,<2.0) ; platform_python_implementation != \"PyPy\" and pyt
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.14"
-content-hash = "b354ea7d3073f5fcc96b6499ef4a24c17306076618b7ae349a94dc1585c1f1cc"
+content-hash = "277b2d80b861fb73cb9c0f61e874906fc4877dd1bb1c02a944c0c8c4762880fa"
